@@ -16,7 +16,7 @@ It does not contain product code. The team chooses the product at kickoff. New h
 | `PROGRESS.md` | Team state: status, timeline, decisions, log, demo checklist. Append-only. |
 | `DEMO.md` | Pitch structure, live script, backup plan, jury questions. |
 | `ai/llm.py` | `ask(prompt, system=None) -> str` and `ask_json(prompt, Schema) -> Schema`. |
-| `.claude/commands/` | Claude Code commands: `/task T##` (work on a task by the protocol) and `/sync @you`. |
+| `.claude/commands/` | Claude Code commands: `/task T###` (work on a task by the protocol) and `/sync @you`. |
 | `smoke.py` | One live call through `ask()` to check keys, provider and tracing. |
 | `tests/` | Offline tests (no keys, no network). |
 | `.env.example` | Names of all keys and switches. Copy it to `.env`. Never commit `.env`. |
@@ -56,15 +56,14 @@ offer = ask_json("Extract the offer: ACME sells 100 bolts for 42 EUR.", Offer)
 
 ## Secrets
 - Keep keys only in `.env`. Use one key per person, each with a spending limit set by its provider.
-- GitHub push protection blocks pushes that contain known key formats. It works for everyone, with no install.
-- The gitleaks pre-commit hook catches a key before the commit.
+- The gitleaks pre-commit hook catches a key before the commit. **Required for every teammate:** this repo is private on a personal account, so GitHub push protection is not available here.
 
 ## CI
 GitHub Actions runs ruff and the offline tests on every push. It is information, not a gate: there is no branch protection, so a red run never blocks a merge.
 
 ## Use it
 1. Create a new repo from this template with "Use this template". Keep it private during the event.
-2. At kickoff, fill the blanks in `AGENTS.md` → The project, then do T01 and T02 in `tasks/`.
-3. Give each agent its task: in Claude Code `/task T07`, elsewhere "Read AGENTS.md, then work on tasks/T07-*.md by the task protocol."
+2. At kickoff, fill the blanks in `AGENTS.md` → The project, then do T001 and T002 in `tasks/`.
+3. Give each agent its task: in Claude Code `/task T007`, elsewhere "Read AGENTS.md, then work on tasks/T007-*.md by the task protocol."
 
 _Before submission, replace this README with the project README._

@@ -1,5 +1,5 @@
 ---
-id: T02
+id: T002
 title: Decide the stack and split the work into owned tasks
 owner: "@team"
 status: next

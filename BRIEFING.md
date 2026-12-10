@@ -12,22 +12,33 @@
 
 Not published yet: team size, submission format, and whether code written before the event is allowed. We ask at kickoff. This repo was created from the public, generic template [Duysburg/ai-hackathon-starter](https://github.com/Duysburg/ai-hackathon-starter), so the starting code should count as boilerplate.
 
-## How we work
-1. **One task = one file = one owner.** Every task lives in `tasks/T##-slug.md` with exactly one owner and the folders it owns (`paths`). You and your agents edit only your files and your folders. So nobody fights merge conflicts at 2 am.
-2. **Agents pass context through the task files.** What you built goes into "For others" (signatures, data shapes, gotchas). What you need goes into *your* "Needs from others". `git pull` is the message bus, no extra tools.
-3. **Any agent works.** Claude Code, Cursor and Codex all read `AGENTS.md`. In Claude Code: `/task T07` works on a task by the protocol, `/sync @you` shows what the team needs from you.
-4. **Board:** prints itself after every `git pull` (once hooks are installed), or run `uv run board.py`.
-5. **All LLM calls go through `ai/llm.py`:** `ask()` for text, `ask_json()` for structured output. OpenAI or Claude via `.env`, traced in Langfuse, cacheable for the demo.
-6. **Main stays green and demoable.** Small commits, push often. CI shows lint and tests, it never blocks.
+## Setup before Friday (~20 min, 3 steps)
+1. **Send duy your GitHub username.** Find it with `gh api user --jq .login`, or in your profile URL `github.com/<username>`. Your **handle** is that username with `@` in front, for example `@Duysburg`. duy adds you to this private repo; accept the invite from GitHub (email or github.com/notifications).
+2. **Install, clone, test.** Install [uv](https://docs.astral.sh/uv/) and git, log in with `gh auth login`. Then (offline, no keys needed):
+   ```bash
+   git clone https://github.com/Duysburg/csee-openai-hackathon.git
+   cd csee-openai-hackathon
+   uv sync
+   uv run pytest -q
+   ```
+3. **Set your handle and turn on the hooks** (required):
+   ```bash
+   git config hackathon.handle @your-github-username
+   uvx pre-commit install
+   ```
+   The hooks do three things. **gitleaks** scans every commit for API keys and blocks the commit if it finds one: this repo is private, so GitHub push protection is not available and this hook is our only guard. **ruff** lints and formats, so nobody fights over formatting. After every `git pull` the **task board** prints, including what teammates need from you.
 
-## Before Friday (~20 min)
-- [ ] Install [uv](https://docs.astral.sh/uv/) and git; be logged in to GitHub.
-- [ ] Clone this repo, then `uv sync` and `uv run pytest -q` (offline, no keys needed).
-- [ ] `git config hackathon.handle @your-github-handle` and `uvx pre-commit install`: after every `git pull` you see the board and what teammates need from you. **Required here:** this repo is private, so GitHub push protection is not available. The local gitleaks hook is our only guard against a pushed key.
-- [ ] Your coding agent works on your laptop (Claude Code, Cursor or Codex).
-- [ ] Optional: an OpenAI API key **with a hard budget limit**, in `.env` (never commit it). The organisers may hand out credits at kickoff.
-- [ ] Send your GitHub handle to duy, so you get access to this repo (private).
-- [ ] Skim the partners below and bring one idea per partner.
+Also: have your coding agent working on your laptop (Claude Code, Cursor or Codex). Optional: an OpenAI API key **with a hard budget limit** in `.env` (never commit it); the organisers may hand out credits at kickoff. Skim the partners below and bring one idea per partner.
+
+## The 3 rules
+1. **Own your task, touch only your files.** One task (usually one feature) = one file `tasks/T###-slug.md` = one owner. The file lists the folders you own (`paths`). You and your agents write only there and read everything. Shared files (entry point, schema, routing) belong to one owner too: ask for changes through rule 2. That is why nobody fights merge conflicts at 2 am.
+2. **Ask in your own file, answer in yours.** Need something from a teammate? Add `- [ ] T### @their-handle: what you need` under "Needs from others" in *your* task file and push. They see it on the board after their next `git pull`. They answer under "For others" in *their* file (signatures, data shapes, gotchas). GitHub notifies nobody about a push, so for anything urgent also write "please pull" in the group chat.
+3. **Every LLM call goes through `ask()` / `ask_json()`** in `ai/llm.py`. Then every call shows up in Langfuse, the provider (OpenAI or Claude) switches via `.env`, and the stage demo replays offline with `LLM_CACHE=on`.
+
+## Good to know
+- **Pull before you start, push small and often:** `git pull --rebase`, then push as soon as something works, at least every ~30 min. We work on `main`, no branches. `main` stays demoable; working states get a tag (`demo-ok-N`). CI shows lint and tests, it never blocks.
+- **Any agent works, in plain language.** Claude Code, Cursor and Codex read `AGENTS.md`, so "set T007 to doing" or "ask @ben for the API shape" works. Claude Code also has `/task T007` (work on a task by the protocol) and `/sync @you` (what the team needs from you).
+- **Board** any time: `uv run board.py`. Task ids have three digits, T001 to T999.
 
 Bring: laptop + charger, headphones, a power strip if you have one.
 

@@ -1,6 +1,6 @@
 ---
 description: Work on one task you own, following the task protocol in AGENTS.md
-argument-hint: T##
+argument-hint: T###
 ---
 Work on task $ARGUMENTS for me.
 

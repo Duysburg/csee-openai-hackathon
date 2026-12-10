@@ -1,6 +1,6 @@
 # Demo
 
-> The jury scores the demo, not the code. Owner: T05. Rehearse twice, once with `LLM_CACHE=on`.
+> The jury scores the demo, not the code. Owner: T005. Rehearse twice, once with `LLM_CACHE=on`.
 
 ## Pitch (2-3 min)
 | Part | Time | Content |

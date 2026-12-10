@@ -1,5 +1,5 @@
 ---
-id: T04
+id: T004
 title: Everyone: clone, uv sync, .env, smoke test passes
 owner: "@team"
 status: next

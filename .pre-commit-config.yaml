@@ -1,6 +1,7 @@
-# Optional local hooks: uvx pre-commit install
+# Required local hooks, every teammate: uvx pre-commit install
 # Before every commit: gitleaks + ruff. After every pull (merge or rebase): the task board.
-# The hard gate for secrets is GitHub push protection (server-side, works without this).
+# This repo is private on a personal account, so GitHub push protection is not available:
+# the gitleaks hook is the only guard against a committed key.
 default_install_hook_types: [pre-commit, post-merge, post-rewrite]
 default_stages: [pre-commit]
 repos:
