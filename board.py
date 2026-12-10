@@ -19,13 +19,22 @@ PRIORITY = {"critical": "🔺", "high": "⏫", "medium": "🔼", "low": "🔽"}
 
 
 def read_task(path: Path) -> tuple[dict, str]:
-    text = path.read_text()
+    return parse_task(path.read_text())
+
+
+def parse_task(text: str) -> tuple[dict, str]:
     _, front, body = text.split("---", 2)
     meta = {}
     for line in front.strip().splitlines():
         key, _, value = line.partition(":")
         meta[key.strip()] = value.strip().strip('"')
     return meta, body
+
+
+def open_needs(body: str) -> list[str]:
+    """The open "- [ ] ..." lines under "Needs from others", without the checkbox."""
+    needs = body.split("## Needs from others", 1)[-1].split("##", 1)[0]
+    return [line[6:] for line in needs.splitlines() if line.startswith("- [ ]")]
 
 
 def task_number(meta: dict) -> int:
@@ -52,10 +61,9 @@ def main() -> None:
         mentions = re.compile(re.escape(handle) + r"(?![\w-])", re.IGNORECASE)
         print(f"\nOPEN NEEDS FOR {handle}")
         for meta, body in tasks:
-            needs = body.split("## Needs from others", 1)[-1].split("##", 1)[0]
-            for line in needs.splitlines():
-                if line.startswith("- [ ]") and mentions.search(line):
-                    print(f"  from {meta['id']} {meta.get('owner', '')}: {line[6:]}")
+            for need in open_needs(body):
+                if mentions.search(need):
+                    print(f"  from {meta['id']} {meta.get('owner', '')}: {need}")
 
 
 if __name__ == "__main__":
