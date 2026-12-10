@@ -1,11 +1,12 @@
-# Posts task changes (status changes, new needs) to the team chat after every push to main.
-# Set a target as repo secret: DISCORD_WEBHOOK_URL, or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID.
-# Without a secret it only prints to the log. Like CI, it never blocks anything.
+# Posts to the team's Discord channel after every push to main that touches tasks/:
+# new needs, tasks that became blocked or done (see notify.py). Never blocks anything.
+# Setup: repo secret DISCORD_WEBHOOK_URL. Test: gh workflow run notify.yml (posts a test line).
 name: notify
 on:
   push:
     branches: [main]
     paths: ["tasks/**"]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -16,10 +17,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - run: python3 notify.py "$BEFORE" "$AFTER"
+      - if: github.event_name == 'workflow_dispatch'
+        run: python3 notify.py --test
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      - if: github.event_name == 'push'
+        run: python3 notify.py "$BEFORE" "$AFTER"
         env:
           BEFORE: ${{ github.event.before }}
           AFTER: ${{ github.sha }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

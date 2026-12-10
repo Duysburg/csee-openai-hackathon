@@ -32,7 +32,7 @@ Also: have your coding agent working on your laptop (Claude Code, Cursor or Code
 
 ## The 3 rules
 1. **Own your task, touch only your files.** One task (usually one feature) = one file `tasks/T###-slug.md` = one owner. The file lists the folders you own (`paths`). You and your agents write only there and read everything. Shared files (entry point, schema, routing) belong to one owner too: ask for changes through rule 2. That is why nobody fights merge conflicts at 2 am.
-2. **Ask in your own file, answer in yours.** Need something from a teammate? Add `- [ ] T### @their-handle: what you need` under "Needs from others" in *your* task file and push. They see it on the board after their next `git pull`, and a bot posts it to our team chat right after your push. They answer under "For others" in *their* file (signatures, data shapes, gotchas). Urgent: also ping them in the chat yourself.
+2. **Ask in your own file, answer in yours.** Need something from a teammate? Add `- [ ] T### @their-handle: what you need` under "Needs from others" in *your* task file and push. They see it on the board after their next `git pull`, and a bot posts it to our Discord channel right after your push (only new needs, blocked and done tasks, so the channel stays quiet). They answer under "For others" in *their* file (signatures, data shapes, gotchas). Urgent: also ping them in the chat yourself.
 3. **Every LLM call goes through `ask()` / `ask_json()`** in `ai/llm.py`. Then every call shows up in Langfuse, the provider (OpenAI or Claude) switches via `.env`, and the stage demo replays offline with `LLM_CACHE=on`.
 
 ## Good to know

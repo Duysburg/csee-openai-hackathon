@@ -17,7 +17,7 @@ It does not contain product code. The team chooses the product at kickoff. New h
 | `DEMO.md` | Pitch structure, live script, backup plan, jury questions. |
 | `ai/llm.py` | `ask(prompt, system=None) -> str` and `ask_json(prompt, Schema) -> Schema`. |
 | `.claude/commands/` | Claude Code commands: `/task T###` (work on a task by the protocol) and `/sync @you`. |
-| `notify.py` | Posts task changes (status, new needs) to the team chat after every push. Run by `.github/workflows/notify.yml`. |
+| `notify.py` | Posts new needs and blocked/done tasks to the team's Discord channel after every push. Run by `.github/workflows/notify.yml`. |
 | `smoke.py` | One live call through `ask()` to check keys, provider and tracing. |
 | `tests/` | Offline tests (no keys, no network). |
 | `.env.example` | Names of all keys and switches. Copy it to `.env`. Never commit `.env`. |
@@ -59,13 +59,16 @@ offer = ask_json("Extract the offer: ACME sells 100 bolts for 42 EUR.", Offer)
 - Keep keys only in `.env`. Use one key per person, each with a spending limit set by its provider.
 - The gitleaks pre-commit hook catches a key before the commit. **Required for every teammate:** this repo is private on a personal account, so GitHub push protection is not available here.
 
-## Team chat notifications
-A push notifies nobody on GitHub. `.github/workflows/notify.yml` runs `notify.py` after every push to `main` that touches `tasks/` and posts status changes and new "Needs from others" lines to the team chat. Without a secret it only prints to the Actions log. Set one target (~5 min, once, by the repo owner):
-- **Discord:** channel settings → Integrations → Webhooks → New Webhook → Copy URL, then `gh secret set DISCORD_WEBHOOK_URL`.
-- **Telegram:** create a bot with @BotFather (`/newbot`, copy the token), add it to the team group, send one message there, read the chat id from `https://api.telegram.org/bot<token>/getUpdates`, then `gh secret set TELEGRAM_BOT_TOKEN` and `gh secret set TELEGRAM_CHAT_ID`.
-- **WhatsApp:** not supported (needs the WhatsApp Business API).
+## Team chat notifications (Discord)
+A push notifies nobody on GitHub. `.github/workflows/notify.yml` runs `notify.py` after every push to `main` that touches `tasks/` and posts to one Discord channel, only what someone must act on: **new needs, tasks that became blocked, tasks that became done.** Starting a task and code-only pushes stay silent.
 
-The webhook URL and the bot token are secrets: only as repo secrets, never in a file. Messages name GitHub handles; they do not ping chat accounts.
+Setup (~5 min, once, by the repo owner):
+1. Discord webhooks work only in a **server channel**, not in a group DM. Create a small server (+ → Create My Own), invite the team, use one channel.
+2. Channel settings → Integrations → Webhooks → New Webhook → Copy Webhook URL. No bot account is needed.
+3. `gh secret set DISCORD_WEBHOOK_URL` and paste the URL when asked. It is a secret: never put it in a file or a chat.
+4. Test: `gh workflow run notify.yml`. A test line appears in the channel within ~30 s.
+
+Messages name GitHub handles; they do not ping Discord accounts. Kill switch: delete the webhook in Discord.
 
 ## CI
 GitHub Actions runs ruff and the offline tests on every push. It is information, not a gate: there is no branch protection, so a red run never blocks a merge.

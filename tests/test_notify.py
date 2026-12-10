@@ -19,14 +19,20 @@ paths: []
 """
 
 
-def test_task_changes_reports_status_and_only_new_needs():
+def test_task_changes_posts_only_what_someone_must_act_on():
     old = TASK.format(status="next", needs="- [ ] T002 @ben: API shape")
     new = TASK.format(status="doing", needs="- [ ] T002 @ben: API shape\n- [ ] T003 @cy: login")
-    assert notify.task_changes(old, new) == [
-        "T007 @ana: next -> doing (Upload flow)",
-        "T007 @ana needs: T003 @cy: login",
-    ]
+    assert notify.task_changes(old, new) == ["T007 @ana needs: T003 @cy: login"]
     assert notify.task_changes(new, new) == []
+    assert notify.task_changes(None, TASK.format(status="next", needs="")) == []
+    done = TASK.format(status="done", needs="")
+    assert notify.task_changes(new, done) == [
+        "T007 @ana is done, read its For others (Upload flow)"
+    ]
+    blocked = TASK.format(status="blocked", needs="")
+    assert notify.task_changes(new, blocked) == [
+        "T007 @ana is blocked, can someone help? (Upload flow)"
+    ]
 
 
 def test_push_posts_changes_between_commits(tmp_path, monkeypatch, capsys):
@@ -45,10 +51,9 @@ def test_push_posts_changes_between_commits(tmp_path, monkeypatch, capsys):
     git("commit", "-qam", "second")
     after = git("rev-parse", "HEAD").stdout.strip()
     monkeypatch.chdir(tmp_path)
-    for key in ("DISCORD_WEBHOOK_URL", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):
-        monkeypatch.delenv(key, raising=False)
+    monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
     monkeypatch.setattr(sys, "argv", ["notify.py", before, after])
     notify.main()
     out = capsys.readouterr().out
-    assert "- T007 @ana: next -> doing (Upload flow)" in out
     assert "- T007 @ana needs: T002 @ben: API shape" in out
+    assert "doing" not in out

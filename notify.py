@@ -1,10 +1,13 @@
-"""Post task changes to the team chat after a push. Run by .github/workflows/notify.yml.
+"""Post task changes to the team's Discord channel after a push. Run by the notify workflow.
 
-Usage: python3 notify.py <before-sha> <after-sha>
-Posts only when task files changed: status changes and new open needs. A push alone notifies
-nobody on GitHub, so this is the "please pull" message, sent for you.
-Targets (repo secrets): DISCORD_WEBHOOK_URL, and/or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID.
-None set: the message is only printed to the Actions log.
+Usage: python3 notify.py <before-sha> <after-sha>    (or: python3 notify.py --test)
+Posts only what someone must act on, to keep the channel quiet:
+- a new open need (someone waits for a teammate),
+- a task that became blocked (its owner needs help),
+- a task that became done (dependents can pull and read its "For others").
+Starting a task, new tasks and code-only pushes stay silent. A push alone notifies nobody on
+GitHub, so this is the "please pull" message, sent for you.
+Target: repo secret DISCORD_WEBHOOK_URL. Not set: the message is only printed to the Actions log.
 """
 
 import json
@@ -16,6 +19,7 @@ import urllib.request
 from board import open_needs, parse_task
 
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+ALERTS = {"blocked": "is blocked, can someone help?", "done": "is done, read its For others"}
 
 
 def git(*args: str) -> str:
@@ -23,14 +27,14 @@ def git(*args: str) -> str:
 
 
 def task_changes(old: str | None, new: str) -> list[str]:
-    """One line per status change or new open need between two versions of a task file."""
+    """One line per new open need, and per switch to blocked or done, between two versions."""
     meta, body = parse_task(new)
     old_meta, old_body = parse_task(old) if old else ({}, "")
     head = f"{meta.get('id', '?')} {meta.get('owner', '')}"
     lines = []
-    if meta.get("status") != old_meta.get("status"):
-        before = old_meta.get("status", "new")
-        lines.append(f"{head}: {before} -> {meta.get('status')} ({meta.get('title', '')})")
+    status = meta.get("status", "")
+    if status in ALERTS and status != old_meta.get("status"):
+        lines.append(f"{head} {ALERTS[status]} ({meta.get('title', '')})")
     known = set(open_needs(old_body))
     lines += [f"{head} needs: {need}" for need in open_needs(body) if need not in known]
     return lines
@@ -66,17 +70,19 @@ def send(url: str, payload: dict) -> None:
 
 
 def main() -> None:
-    lines = collect(sys.argv[1], sys.argv[2])
+    if sys.argv[1:] == ["--test"]:
+        lines = ["test message: the notify bot can post here"]
+    else:
+        lines = collect(sys.argv[1], sys.argv[2])
     if not lines:
-        print("No task changes, nothing to post.")
+        print("Nothing to act on, nothing to post.")
         return
     text = "Task updates, run git pull:\n" + "\n".join(f"- {line}" for line in lines)
     print(text)
     if url := os.getenv("DISCORD_WEBHOOK_URL"):
         send(url, {"content": text[:1900]})
-    token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
-    if token and chat:
-        send(f"https://api.telegram.org/bot{token}/sendMessage", {"chat_id": chat, "text": text})
+    else:
+        print("DISCORD_WEBHOOK_URL is not set, posted nothing.")
 
 
 if __name__ == "__main__":
