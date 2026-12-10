@@ -10,7 +10,7 @@
 | **Sat 12.12, 23:59** | **Demo due (hard).** We submit 30 min early | |
 | Sun 13.12 | Demos on stage + awards (finalists only) | |
 
-Not published yet: team size, submission format, and whether code written before the event is allowed. We ask at kickoff. This repo is a public, generic template, so it should count as boilerplate.
+Not published yet: team size, submission format, and whether code written before the event is allowed. We ask at kickoff. This repo was created from the public, generic template [Duysburg/ai-hackathon-starter](https://github.com/Duysburg/ai-hackathon-starter), so the starting code should count as boilerplate.
 
 ## How we work
 1. **One task = one file = one owner.** Every task lives in `tasks/T##-slug.md` with exactly one owner and the folders it owns (`paths`). You and your agents edit only your files and your folders. So nobody fights merge conflicts at 2 am.
@@ -23,10 +23,10 @@ Not published yet: team size, submission format, and whether code written before
 ## Before Friday (~20 min)
 - [ ] Install [uv](https://docs.astral.sh/uv/) and git; be logged in to GitHub.
 - [ ] Clone this repo, then `uv sync` and `uv run pytest -q` (offline, no keys needed).
-- [ ] `git config hackathon.handle @your-github-handle` and `uvx pre-commit install`: after every `git pull` you see the board and what teammates need from you.
+- [ ] `git config hackathon.handle @your-github-handle` and `uvx pre-commit install`: after every `git pull` you see the board and what teammates need from you. **Required here:** this repo is private, so GitHub push protection is not available. The local gitleaks hook is our only guard against a pushed key.
 - [ ] Your coding agent works on your laptop (Claude Code, Cursor or Codex).
 - [ ] Optional: an OpenAI API key **with a hard budget limit**, in `.env` (never commit it). The organisers may hand out credits at kickoff.
-- [ ] Send your GitHub handle, so you get access to the team repo (private, created at kickoff).
+- [ ] Send your GitHub handle to duy, so you get access to this repo (private).
 - [ ] Skim the partners below and bring one idea per partner.
 
 Bring: laptop + charger, headphones, a power strip if you have one.
