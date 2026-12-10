@@ -1,0 +1,17 @@
+[project]
+name = "ai-hackathon-starter"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["anthropic", "langfuse", "openai", "pydantic", "python-dotenv"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
