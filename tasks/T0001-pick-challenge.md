@@ -13,6 +13,7 @@ Challenge chosen, pitch sentence and challenge link filled in `AGENTS.md` → Th
 ## Context
 
 ## Needs from others
+- [ ] T0002 @duysburg: bot test, ignore
 
 ## For others
 
