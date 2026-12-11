@@ -38,3 +38,4 @@ Every LLM call shows up in Langfuse with model, tokens and cost. Then one eval s
 
 ## Log
 - 17:20 created, skill installed, tracing reworked to capture model, tokens and cost
+- 17:30 audited against langfuse.com best practices with the skill (SDK 5.3.0 = latest, skill = upstream HEAD): Claude generations now get role-labeled input (system + user) instead of raw function args. Not yet checked on a live trace: no keys in `.env` yet

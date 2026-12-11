@@ -1,5 +1,7 @@
 """Offline tests for ai/llm.py: no keys, no network. Run: uv run pytest -q"""
 
+from types import SimpleNamespace
+
 from pydantic import BaseModel
 
 from ai import llm
@@ -59,3 +61,22 @@ def test_generation_name_only_sent_when_tracing(monkeypatch):
         "instructions": "be terse",
         "name": "ask",
     }
+
+
+def test_claude_generation_gets_role_labeled_input(monkeypatch):
+    updates = []
+    client = SimpleNamespace(update_current_generation=lambda **kw: updates.append(kw))
+    monkeypatch.setattr(llm, "TRACING", True)
+    monkeypatch.setattr(llm, "get_client", lambda: client, raising=False)
+    usage = SimpleNamespace(input_tokens=12, output_tokens=3)
+    llm._trace_claude(SimpleNamespace(model="claude-x", usage=usage), "hi", "be terse")
+    assert updates == [
+        {
+            "input": [
+                {"role": "system", "content": "be terse"},
+                {"role": "user", "content": "hi"},
+            ],
+            "model": "claude-x",
+            "usage_details": {"input": 12, "output": 3},
+        }
+    ]

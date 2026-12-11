@@ -127,11 +127,16 @@ def _claude_kwargs(system: str | None) -> dict:
     return kwargs
 
 
-def _trace_claude(response) -> None:
-    """Add model and tokens to the current Langfuse generation (Langfuse has no Claude wrapper)."""
+def _trace_claude(response, prompt: str, system: str | None) -> None:
+    """Fill the current Langfuse generation by hand (Langfuse has no Claude wrapper):
+    role-labeled input like the OpenAI wrapper records, the model that answered, and tokens."""
     if TRACING:
+        messages = [{"role": "system", "content": system}] if system else []
+        messages.append({"role": "user", "content": prompt})
         usage = {"input": response.usage.input_tokens, "output": response.usage.output_tokens}
-        get_client().update_current_generation(model=response.model, usage_details=usage)
+        get_client().update_current_generation(
+            input=messages, model=response.model, usage_details=usage
+        )
 
 
 def _check_refusal(response) -> None:
@@ -140,19 +145,19 @@ def _check_refusal(response) -> None:
         raise RuntimeError(f"Claude declined the request (category: {category}).")
 
 
-@observe(name="ask", as_type="generation")
+@observe(name="ask", as_type="generation", capture_input=False)
 def _ask_anthropic(prompt: str, system: str | None) -> str:
     import anthropic
 
     response = anthropic.Anthropic().beta.messages.create(
         messages=[{"role": "user", "content": prompt}], **_claude_kwargs(system)
     )
-    _trace_claude(response)
+    _trace_claude(response, prompt, system)
     _check_refusal(response)
     return "".join(block.text for block in response.content if block.type == "text")
 
 
-@observe(name="ask_json", as_type="generation")
+@observe(name="ask_json", as_type="generation", capture_input=False)
 def _json_anthropic[T: BaseModel](prompt: str, schema: type[T], system: str | None) -> T:
     import anthropic
 
@@ -161,6 +166,6 @@ def _json_anthropic[T: BaseModel](prompt: str, schema: type[T], system: str | No
         output_format=schema,
         **_claude_kwargs(system),
     )
-    _trace_claude(response)
+    _trace_claude(response, prompt, system)
     _check_refusal(response)
     return response.parsed_output
