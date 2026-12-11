@@ -44,3 +44,5 @@
 - [ ] No secrets in the repo (`git log -p | grep -i key` sanity check)
 
 - 2026-12-11 22:17, T0012: require discovery and saved-skill recall in the MVP. Separate execution and save consent so users can delegate once without creating a reusable routine.
+
+- 2026-12-11 22:20, T0012: preserve PLAN.md as the original reference. PLAN_Gerrit.md contains the two-flow proposal and Langfuse evaluation design for separate review.
