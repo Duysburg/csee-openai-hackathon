@@ -20,9 +20,9 @@ Every pet suggestion is one Langfuse trace in a session, with cheap code scores 
 ## Work packages
 Times are Munich, Sat 12.12. Each WP has a check. Do them in order; WP-5 is optional.
 
-- [ ] **WP-1 First trace (Fri, before M0 23:30).** Keys of project `app` in `.env`. `uv run smoke.py` → generation with model, tokens, cost in Langfuse. Add the Docs MCP (`claude mcp add --transport http langfuse-docs https://langfuse.com/api/mcp --scope user`) and the project MCP for your agent.
+- [x] **WP-1 First trace (Fri, before M0 23:30).** Keys of project `app` in `.env`. `uv run smoke.py` → generation with model, tokens, cost in Langfuse. Add the Docs MCP (`claude mcp add --transport http langfuse-docs https://langfuse.com/api/mcp --scope user`) and the project MCP for your agent.
   *Check:* one trace visible; agent answers "how do I create a score?" via `searchLangfuseDocs`.
-  *Status 22:20:* Docs MCP done (@Duysburg, user scope, 4 tools, test search works). Open: (a) `OPENAI_API_KEY` empty in `.env`; (b) Langfuse keys in `.env` give 401 at EU and US host: the values do not start with `pk-lf-` / `sk-lf-` and contain quote characters, so re-paste them plain from Settings → API Keys; (c) project MCP, run yourself after (b), local scope only (keys land in `~/.claude.json`, never in the repo):
+  *Status 23:00:* done. Smoke test → trace in project `app` (generation `ask`, 16 tokens, $0.000036, env `development`). Docs MCP works (4 tools). Still yours, optional: the project MCP, local scope only (keys land in `~/.claude.json`, never in the repo):
   ```bash
   set -a && source .env && set +a && claude mcp add --transport http langfuse https://cloud.langfuse.com/api/public/mcp --scope local --header "Authorization: Basic $(printf '%s:%s' "$LANGFUSE_PUBLIC_KEY" "$LANGFUSE_SECRET_KEY" | base64)"
   ```
@@ -57,8 +57,10 @@ Times are Munich, Sat 12.12. Each WP has a check. Do them in order; WP-5 is opti
 
 ## For others
 - Learnings and setup: `docs/langfuse-learnings.md`.
+- **Reading traces by script:** `GET /api/public/traces` and the SDK's `api.trace.list` are gone (HTTP 410 since 2026-11-16). Use `GET /api/public/v2/observations?fields=core,basic,usage&fromStartTime=…&toStartTime=…` with Basic auth (public:secret key), group rows by `traceId`, sum `totalCost` per trace.
 - Score names are fixed (dashboards and evaluators target them): `user_choice`, `message_edited`, `edit_ratio`, `run_success_rate`, `executor_step_failed`, `secret_in_prompt`, `false_success_claim`, `message_personalised`.
 
 ## Log
 - 22:10 created from Annabell's Discord getting-started post, her example trace and the Langfuse slides
 - 22:20 WP-1: Docs MCP added and tested; smoke test blocked on `.env` (OpenAI key empty, Langfuse keys malformed → 401)
+- 23:00 WP-1 done: first trace verified via the v2 observations API; project MCP left to @Duysburg (needs keys)
