@@ -6,3 +6,6 @@ __pycache__/
 .venv/
 .DS_Store
 .llm-cache/
+# Personal agent config that can hold Langfuse keys
+.claude/settings.local.json
+.codex/langfuse.json

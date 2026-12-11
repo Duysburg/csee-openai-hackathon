@@ -24,6 +24,8 @@
 ## Decisions
 - _(YYYY-MM-DD HH:MM, decision, why)_
 - 2026-12-11 16:55, coding agents use Sol medium, product runtime uses Terra (Luna for bulk), Astra only on request: OpenAI kickoff advice, Sol is cheap enough for prototyping and runtime calls should not cost coding-model prices.
+- 2026-12-11 18:20, Langfuse: two projects, `app` and `coding-agents`, so agent transcripts never mix into app dashboards, evals and cost. Challenge angle: evals + observability with security (agent failures, secrets, prompt injection), because the Langfuse judge works on agent failures right now.
+- 2026-12-11 18:45, track: mainly Marble Cognition (task autocomplete), Langfuse challenge on top. Plan and open decisions in `Briefing.html` (agent home, Agents SDK vs `ai/llm.py`, model). AGENTS.md "The project" still to fill via T0001.
 
 ## Log
 - _(HH:MM, @who, what changed for the team)_
