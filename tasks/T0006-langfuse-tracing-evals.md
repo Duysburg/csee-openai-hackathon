@@ -21,6 +21,8 @@ Every LLM call shows up in Langfuse with model, tokens and cost. Then one eval s
 ## Needs from others
 
 ## For others
+- **T0008 need answered (2026-12-11 22:40): Langfuse keys work.** `uv run smoke.py` → `[openai] ok`, and the generation shows in the `app` project with model `gpt-6.1-terra`, 16 tokens, $0.000036, environment `development`.
+- **Key gotchas when you fill `.env`:** Langfuse's new "Developer key" uses the **project id as public key** (25 chars, no `pk-lf-` prefix), that is correct. Its "Copy .env" button copies whole lines (`LANGFUSE_SECRET_KEY="sk-lf-..."`), so paste them over the empty lines, do not paste after `LANGFUSE_SECRET_KEY=` (the name ends up twice → 401). `LLM_MODEL` stays empty or a model id, never `openai`. Check without printing keys: `uv run python -c "from ai.llm import observe; from langfuse import get_client; print(get_client().auth_check())"`.
 - **Tracing is automatic** once `LANGFUSE_SECRET_KEY` is in your `.env`: every `ask()` / `ask_json()` call is a `generation` with model, tokens, cost and latency (OpenAI via Langfuse's drop-in wrapper). Answers served from `LLM_CACHE` make no call and no trace.
 - **Name your pipeline steps** so one run is one trace with one child per step (judges and dashboards target these names, keep them stable, verb first):
   ```python
@@ -63,3 +65,4 @@ Every LLM call shows up in Langfuse with model, tokens and cost. Then one eval s
 - 17:30 audited against langfuse.com best practices with the skill (SDK 5.3.0 = latest, skill = upstream HEAD): Claude generations now get role-labeled input (system + user) instead of raw function args. Not yet checked on a live trace: no keys in `.env` yet
 - 18:20 judge focus + security angle recorded; `.env.example` split into app tracing vs coding-agent tracing (own Langfuse project, agent-native config, key files gitignored); took ownership of `.env.example` and `.gitignore` (nobody owned them)
 - 22:10 learnings from the Langfuse talk, Annabell's example trace and Discord steps in `docs/langfuse-learnings.md`; online evals + 1-min video split into T0011
+- 22:40 live check passed: Langfuse auth OK, smoke call traced with model, tokens and cost (fixed a doubled variable name and `LLM_MODEL=openai` in my local `.env`); answered the T0008 need
