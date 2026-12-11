@@ -29,6 +29,7 @@
 
 ## Log
 - _(HH:MM, @who, what changed for the team)_
+- 22:10, @Duysburg, T0011 Langfuse online evals + video planned. Needs from T0007/T0008/T0009: `traceId` through to the pet and `POST /feedback` for the user's choice (by Sat 12:00). Learnings: `docs/langfuse-learnings.md`
 
 ## Demo checklist
 - [ ] Core flow works on a clean machine / the deployed URL

@@ -1,0 +1,59 @@
+---
+id: T0011
+title: Langfuse challenge: online evals on the pet and the 1-minute video
+owner: "@Duysburg"
+status: next
+priority: high
+paths: [evals/, docs/langfuse-learnings.md, "docs/Langfuse at the CSEE × OpenAI hackathon.pdf"]
+---
+
+## Goal
+Every pet suggestion is one Langfuse trace in a session, with cheap code scores and two LLM-judge scores. We find one real failure through a score, fix it, show the score go up, and record it as the 1-minute video (Langfuse challenge deliverable).
+
+## Context
+- Learnings, judge's getting-started steps, Docs MCP setup: `docs/langfuse-learnings.md`. Slides: `docs/Langfuse at the CSEE × OpenAI hackathon.pdf`.
+- Judged on (1) fit to our problem, (2) real improvement of the app or UX. Judge focus: agent failures (false success claims, wrong tool use, loops).
+- Core idea from Annabell's example trace: an output judge said 0.95, but the user's next reaction showed the answer was wrong. **For the pet, the user's choice (Do all / Next one / Edit / Not now) is that reaction.** It costs nothing and it is the best failure signal we have.
+- Base: T0006 (tracing in `ai/llm.py`, skill in `.claude/skills/langfuse/`). Brain steps come from T0008: `detect-pattern`, `draft-messages`, `explain-run`.
+- Annabell on site Sat ~10:00–12:00: bring WP-4 to her.
+
+## Work packages
+Times are Munich, Sat 12.12. Each WP has a check. Do them in order; WP-5 is optional.
+
+- [ ] **WP-1 First trace (Fri, before M0 23:30).** Keys of project `app` in `.env`. `uv run smoke.py` → generation with model, tokens, cost in Langfuse. Add the Docs MCP (`claude mcp add --transport http langfuse-docs https://langfuse.com/api/mcp --scope user`) and the project MCP for your agent.
+  *Check:* one trace visible; agent answers "how do I create a score?" via `searchLangfuseDocs`.
+- [ ] **WP-2 Trace shape (with M0/M1, until Sat 10:00).** T0006 adds two helpers in `ai/llm.py`: set `session_id` / `user_id` for a request, and `score(name, value, trace_id)`. T0008 wraps one brain request as one trace: root `pet-suggestion` → `detect-pattern` → `draft-messages`; `explain-run` gets its own trace in the same session. `session_id` = capture `sessionId` (one watch period), `user_id` = `demo-user`.
+  *Check:* a fixture run (`demo/fixtures/two-leads.jsonl`) gives one session with suggestion + explain traces, stable names.
+- [ ] **WP-3 Code scores (Sat until 12:00).** No LLM, zero cost:
+  - `user_choice` (categorical: `do_all` / `next_one` / `edit_message` / `not_now`) on the suggestion trace. Pet → IPC → main → brain `POST /feedback {traceId, choice}` → `score()`.
+  - `message_edited` (boolean) when the user changes the first draft before approving; plus the edit distance as numeric `edit_ratio`.
+  - `run_success_rate` (numeric, sent / planned rows) and `executor_step_failed` (boolean) on the explain trace, from the `RunReport`.
+  - `secret_in_prompt` (boolean): regex for keys, emails, card-like numbers on the prompt text before the call.
+  *Check:* clicking each pet button shows the score on the right trace.
+- [ ] **WP-4 Online LLM judges (Sat 10:00–14:00, with Annabell).** Hand the agent her prompt: "Install the Langfuse Agent Skill from github.com/langfuse/skills and use it to set up online evaluation for this application with Langfuse." Judge model `gpt-6-luna`. Two evaluators, targeted by observation name:
+  - `false_success_claim` on `explain-run`: input = RunReport, output = summary. 1 if the summary claims rows that the report marks failed or skipped.
+  - `message_personalised` on `draft-messages`: 0–1, uses the lead's name, company and note, no placeholders like `{name}`.
+  Also try her pre-built template for agent execution quality (Evaluators → New evaluator → template).
+  *Check:* both scores appear on new traces within a minute; 5 traces checked by hand agree.
+- [ ] **WP-5 50 cases (optional, Sat afternoon).** Dataset of 50 leads incl. hard ones (same name twice, no profile, umlauts, empty note) in `evals/`. Run `draft-messages` as an experiment, compare two prompt versions by `message_personalised`.
+  *Check:* experiment comparison view shows both runs.
+- [ ] **WP-6 Failure → fix → video (Sat 18:00–20:00, feature freeze).** Pick a session where the judge or `user_choice` shows a failure (e.g. `edit_message` after a generic draft, or a summary that claims 8/8 when one lead paused). Fix the prompt. Re-run the fixture. Record 60 s:
+  1. 0–10 s: pet suggestion on stage, "every suggestion is a trace".
+  2. 10–25 s: session view, the failing trace, scores panel (`user_choice = edit_message`, `message_personalised = 0.3`).
+  3. 25–40 s: open the `draft-messages` span, show the cause in the input/output, cost per step.
+  4. 40–55 s: new prompt version, same fixture, score now high; cost of the run.
+  5. 55–60 s: "Users' reactions are our eval set."
+  *Check:* video ≤ 60 s, file in the submission, link in `DEMO.md` (ask T0005).
+
+## Needs from others
+- [ ] T0008 @unassigned: wrap requests as in WP-2 (root `pet-suggestion`, `explain-run`), set the session per request with the T0006 helper, add `POST /feedback {traceId, choice, editedText?}`; return `traceId` in `/detect` and `/explain` responses. By Sat 12:00.
+- [ ] T0009 @unassigned: on every choice button and on approve-after-edit, send `{traceId, choice, editedText?}` over IPC. By Sat 12:00.
+- [ ] T0007 @unassigned: forward that IPC message to brain `POST /feedback`; put `traceId` from the brain into `pet:suggest`. By Sat 12:00.
+- [ ] T0006 @Duysburg: session + score helpers in `ai/llm.py` (WP-2). Fri night.
+
+## For others
+- Learnings and setup: `docs/langfuse-learnings.md`.
+- Score names are fixed (dashboards and evaluators target them): `user_choice`, `message_edited`, `edit_ratio`, `run_success_rate`, `executor_step_failed`, `secret_in_prompt`, `false_success_claim`, `message_personalised`.
+
+## Log
+- 22:10 created from Annabell's Discord getting-started post, her example trace and the Langfuse slides

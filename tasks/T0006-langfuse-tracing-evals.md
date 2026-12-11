@@ -62,3 +62,4 @@ Every LLM call shows up in Langfuse with model, tokens and cost. Then one eval s
 - 17:20 created, skill installed, tracing reworked to capture model, tokens and cost
 - 17:30 audited against langfuse.com best practices with the skill (SDK 5.3.0 = latest, skill = upstream HEAD): Claude generations now get role-labeled input (system + user) instead of raw function args. Not yet checked on a live trace: no keys in `.env` yet
 - 18:20 judge focus + security angle recorded; `.env.example` split into app tracing vs coding-agent tracing (own Langfuse project, agent-native config, key files gitignored); took ownership of `.env.example` and `.gitignore` (nobody owned them)
+- 22:10 learnings from the Langfuse talk, Annabell's example trace and Discord steps in `docs/langfuse-learnings.md`; online evals + 1-min video split into T0011
