@@ -42,3 +42,5 @@
 - [ ] README: what it is, how to run, team, partner challenge
 - [ ] Submission done (format per organisers) _(fill in at kickoff)_
 - [ ] No secrets in the repo (`git log -p | grep -i key` sanity check)
+
+- 2026-12-11 22:17, T0012: require discovery and saved-skill recall in the MVP. Separate execution and save consent so users can delegate once without creating a reusable routine.
