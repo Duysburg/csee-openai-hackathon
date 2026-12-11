@@ -2,7 +2,7 @@
 id: T0012
 title: Specify discovery and recall in the build plan
 owner: "@diersmann"
-status: done
+status: doing
 priority: high
 paths: [PLAN.md, PLAN_Gerrit.md]
 ---
