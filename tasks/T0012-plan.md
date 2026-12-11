@@ -2,11 +2,12 @@
 id: T0012
 title: Specify discovery and recall in the build plan
 owner: "@diersmann"
-status: done
+status: doing
 priority: high
-paths: [PLAN.md, PLAN_Gerrit.md]
+paths: [PLAN_Gerrit.md, tasks/T0007-notice-shell-capture.md, tasks/T0008-recall-brain.md, tasks/T0009-ask-pet-ui.md, tasks/T0010-finish-executor-demo.md]
 ---
 ## Goal
+Align the four unassigned planning briefs with v3, leaving implementation and staffing unclaimed.
 Define both interactions, permission boundaries and demo checks in PLAN_Gerrit.md. Preserve the initial PLAN.md.
 
 ## Needs from others
