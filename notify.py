@@ -1,15 +1,21 @@
 """Post task changes to the team's Discord channel after a push. Run by the notify workflow.
 
 Usage: python3 notify.py <before-sha> <after-sha>    (or: python3 notify.py --test)
-Posts only what someone must act on, to keep the channel quiet:
+Posts only what someone must act on, one message per task (work package), to keep the channel quiet:
 - a new open need (someone waits for a teammate),
 - a task that became blocked (its owner needs help),
 - a task that became done (dependents can pull and read its "For others"),
 - a task that became critical (🚨 lane: help there first, rules in AGENTS.md).
-Needs and blocks of a critical task carry 🚨 instead of 🔥.
+Needs and blocks of a critical task carry 🚨.
 Starting a task, new tasks and code-only pushes stay silent. A push alone notifies nobody on
 GitHub, so this is the "please pull" message, sent for you.
-Target: repo secret DISCORD_WEBHOOK_URL. Not set: the message is only printed to the Actions log.
+
+Cleanup: a line that is no longer true (need ticked or removed, task no longer blocked or
+critical) leaves its message, and an empty message is deleted. A new owner (a claimed task)
+gets the task's open lines posted again under their handle; the old messages go.
+The webhook cannot read the channel, so the ids of posted messages live in STATE, which the
+workflow restores and saves through the Actions cache. A lost state only leaves old messages.
+Target: repo secret DISCORD_WEBHOOK_URL. Not set: the messages are only printed to the Actions log.
 """
 
 import json
@@ -17,13 +23,16 @@ import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
+from pathlib import Path
 
 from board import open_needs, parse_task
 
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-ALERTS = {"blocked": "is blocked, can someone help?", "done": "is done, read its For others"}
-EMOJI = {"needs": "🔥", "done": "✅", "critical": "🚨"}  # quick recognition in the channel
+STATE = Path(os.getenv("NOTIFY_STATE", ".notify-state.json"))
+CRITICAL = "🚨 "  # marks the alarm, and the needs and blocks of a critical task
 HANDLE = re.compile(r"@[\w-]+")
 
 
@@ -32,31 +41,53 @@ def git(*args: str) -> str:
 
 
 def task_changes(old: str | None, new: str) -> list[str]:
-    """One line per new open need, and per switch to blocked or done, between two versions."""
+    """One line per new open need, and per switch to blocked, done or critical, old to new.
+
+    A new owner counts as a new task, so its open lines are posted again under the new handle.
+    """
     meta, body = parse_task(new)
     old_meta, old_body = parse_task(old) if old else ({}, "")
-    head = f"{meta.get('id', '?')} {meta.get('owner', '')}"
-    title = meta.get("title", "")
+    if old_meta.get("owner") != meta.get("owner"):
+        old_meta, old_body = {}, ""
     status = meta.get("status", "")
     critical = meta.get("priority") == "critical" and status != "done"
     was_critical = old_meta.get("priority") == "critical" and old_meta.get("status") != "done"
+    mark = CRITICAL if critical else ""
     lines = []
     if critical and not was_critical:
-        lines.append(f"{EMOJI['critical']} {head} is critical, help here first ({title})")
-    if status in ALERTS and status != old_meta.get("status"):
-        line = f"{head} {ALERTS[status]} ({title})"
-        emoji = EMOJI["done"] if status == "done" else EMOJI["critical"] if critical else ""
-        lines.append(f"{emoji} {line}".strip())
+        lines.append(f"{CRITICAL}is critical, help here first")
+    if status == "blocked" and old_meta.get("status") != "blocked":
+        lines.append(f"{mark}is blocked, can someone help?")
+    if status == "done" and old_meta.get("status") != "done":
+        lines.append("✅ is done, read its For others")
     known = set(open_needs(old_body))
-    new_needs = [need for need in open_needs(body) if need not in known]
-    emoji = EMOJI["critical"] if critical else EMOJI["needs"]
-    lines += [f"{emoji} {head} needs: {need}" for need in new_needs]
+    lines += [f"{mark}needs: {need}" for need in open_needs(body) if need not in known]
     return lines
+
+
+def key(line: str) -> str:
+    """A line without its 🚨, so a need stays the same need when the task stops being critical."""
+    return line.removeprefix(CRITICAL)
+
+
+def still_true(new: str) -> set[str]:
+    """Keys of every line that is true for this version of the task."""
+    return {key(line) for line in task_changes(None, new)}
+
+
+def header(meta: dict) -> str:
+    task = f"{meta.get('id', '?')} · {meta.get('title', '')}"
+    return f"**{task}** · {meta.get('owner', '')} · run git pull"
 
 
 def highlight(text: str) -> str:
     """Bold every @handle, so people spot their name at a glance (Discord markdown)."""
     return HANDLE.sub(lambda m: f"**{m.group()}**", text)
+
+
+def render(head: str, lines: list[str]) -> str:
+    text = highlight(head) + "\n" + "\n".join(f"- {highlight(line)}" for line in lines)
+    return text[:1900]
 
 
 def base_commit(before: str, after: str) -> str:
@@ -67,40 +98,94 @@ def base_commit(before: str, after: str) -> str:
     return EMPTY_TREE
 
 
-def collect(before: str, after: str) -> list[str]:
+def changed_tasks(before: str, after: str) -> list[tuple[str | None, str]]:
+    """(old text or None, new text) of every task file the push added or changed."""
     base = base_commit(before, after)
     changed = git("diff", "--name-only", "--diff-filter=AM", base, after, "--", "tasks/")
-    lines = []
+    tasks = []
     for path in sorted(changed.split()):
         if not path.startswith("tasks/T") or not path.endswith(".md"):
             continue
         old = git("show", f"{base}:{path}") if base != EMPTY_TREE else ""
-        lines += task_changes(old or None, git("show", f"{after}:{path}"))
-    return lines
+        tasks.append((old or None, git("show", f"{after}:{path}")))
+    return tasks
 
 
-def send(url: str, payload: dict) -> None:
+def discord(method: str, url: str, payload: dict | None = None) -> dict:
+    """One webhook call; waits once on a rate limit. Returns Discord's JSON answer, {} for none."""
     request = urllib.request.Request(
         url,
-        data=json.dumps(payload).encode(),
+        data=json.dumps(payload).encode() if payload is not None else None,
+        method=method,
         headers={"Content-Type": "application/json", "User-Agent": "hackathon-notify"},
     )
-    urllib.request.urlopen(request, timeout=10)
+    for attempt in (1, 2):
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:
+                body = response.read()
+                return json.loads(body) if body else {}
+        except urllib.error.HTTPError as error:
+            if error.code != 429 or attempt == 2:
+                raise
+            time.sleep(float(json.loads(error.read() or b"{}").get("retry_after", 1)))
+    return {}
+
+
+def cleanup(state: list[dict], meta: dict, true_now: set[str], url: str) -> None:
+    """Take the lines that are no longer true out of this task's messages; delete empty ones."""
+    for message in [m for m in state if m["task"] == meta.get("id")]:
+        same_owner = message["owner"] == meta.get("owner")
+        keep = [line for line in message["lines"] if same_owner and key(line) in true_now]
+        if keep == message["lines"]:
+            continue
+        message["lines"] = keep
+        target = f"{url}/messages/{message['id']}"
+        try:
+            if keep:
+                discord("PATCH", target, {"content": render(message["header"], keep)})
+            else:
+                discord("DELETE", target)
+                state.remove(message)
+        except urllib.error.HTTPError as error:
+            print(f"Could not update message {message['id']}: HTTP {error.code}")
+            if error.code == 404:  # deleted by hand
+                state.remove(message)
+
+
+def load_state() -> list[dict]:
+    return json.loads(STATE.read_text()) if STATE.exists() else []
 
 
 def main() -> None:
+    url = os.getenv("DISCORD_WEBHOOK_URL")
     if sys.argv[1:] == ["--test"]:
-        lines = ["test message: the notify bot can post here"]
+        posts = [("**Test** · run git pull", ["test message: the notify bot can post here"], {})]
+        tasks = []
     else:
-        lines = collect(sys.argv[1], sys.argv[2])
-    if not lines:
-        print("Nothing to act on, nothing to post.")
-        return
-    text = "Task updates, run git pull:\n" + "\n".join(f"- {highlight(line)}" for line in lines)
-    print(text)
-    if url := os.getenv("DISCORD_WEBHOOK_URL"):
-        send(url, {"content": text[:1900]})
-    else:
+        tasks = changed_tasks(sys.argv[1], sys.argv[2])
+        posts = []
+    state = load_state() if url else []
+    try:
+        for old, new in tasks:
+            meta, _ = parse_task(new)
+            if url:
+                cleanup(state, meta, still_true(new), url)
+            if lines := task_changes(old, new):
+                posts.append((header(meta), lines, meta))
+        if not posts:
+            print("Nothing to act on, nothing to post.")
+        for head, lines, meta in posts:
+            print(render(head, lines))
+            if not url:
+                continue
+            answer = discord("POST", f"{url}?wait=true", {"content": render(head, lines)})
+            if meta:
+                message = {"id": answer["id"], "task": meta.get("id"), "owner": meta.get("owner")}
+                state.append(message | {"header": head, "lines": lines})
+    finally:
+        if url:
+            STATE.write_text(json.dumps(state, ensure_ascii=False, indent=1))
+    if not url:
         print("DISCORD_WEBHOOK_URL is not set, posted nothing.")
 
 

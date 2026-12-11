@@ -27,7 +27,7 @@ Read this first. Then read `PROGRESS.md` (team state) and the task file you work
 ## Critical lane 🚨 (`priority: critical`, for an urgent fix or feature)
 - **Only for:** `main` is not demoable (crash, broken entry point), it blocks 2+ teammates, or a bug the jury would see. A feature is critical only if the demo fails without it. Everything else is `high`.
 - **One at a time.** At most one open critical task. A second one: agree in the chat which one wins, the other drops to `high`.
-- **Raise it:** set `priority: critical` in your own task file (or create a fix task you own) and push. The bot posts 🚨 to Discord, the board shows it on top. Its needs and blocks carry 🚨 instead of 🔥.
+- **Raise it:** set `priority: critical` in your own task file (or create a fix task you own) and push. The bot posts 🚨 to Discord, the board shows it on top. Its needs and blocks carry 🚨.
 - **Help first, ownership stays:** everyone answers its needs before their own work, in their own "For others". The owner may pair with one helper, but the files stay the owner's.
 - **Broken `main` and no fix in 15 min:** the owner reverts the breaking commit with `git revert` (never reset or force-push), so `main` is demoable again.
 - **Close:** `status: done`, the bot posts ✅.

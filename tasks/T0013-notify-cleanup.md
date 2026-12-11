@@ -2,9 +2,9 @@
 id: T0013
 title: Notify bot groups by work package and deletes stale lines
 owner: "@Duysburg"
-status: doing
+status: done
 priority: medium
-paths: [notify.py, tests/test_notify.py, .github/workflows/notify.yml]
+paths: [notify.py, tests/test_notify.py, .github/workflows/notify.yml, .gitignore]
 ---
 ## Goal
 The Discord bot posts one message per task (work package), without 🔥. When a need is ticked or removed, a task leaves blocked or critical, or the owner changes, the bot removes that line from its message, and deletes the message once it is empty.
@@ -19,3 +19,4 @@ Webhook only, no bot account. The webhook cannot read the channel, so `notify.py
 
 ## Log
 - 22:30 created
+- 22:45 done: one message per task, no 🔥, stale lines edited out, empty messages deleted. 7 offline tests. Docs in README, BRIEFING, AGENTS updated.

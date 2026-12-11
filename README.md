@@ -60,7 +60,7 @@ offer = ask_json("Extract the offer: ACME sells 100 bolts for 42 EUR.", Offer)
 - The gitleaks pre-commit hook catches a key before the commit. **Required for every teammate:** this repo is private on a personal account, so GitHub push protection is not available here.
 
 ## Team chat notifications (Discord)
-A push notifies nobody on GitHub. `.github/workflows/notify.yml` runs `notify.py` after every push to `main` that touches `tasks/` and posts to one Discord channel, only what someone must act on: **new needs, tasks that became blocked, tasks that became done.** Starting a task and code-only pushes stay silent.
+A push notifies nobody on GitHub. `.github/workflows/notify.yml` runs `notify.py` after every push to `main` that touches `tasks/` and posts to one Discord channel, only what someone must act on: **new needs, tasks that became blocked, tasks that became done**, one message per task. Starting a task and code-only pushes stay silent. When a need is ticked or a task is no longer blocked, the bot takes that line out of its message and deletes an empty message (message ids kept in the Actions cache; older messages: delete by hand).
 
 Setup (~5 min, once, by the repo owner):
 1. Discord webhooks work only in a **server channel**, not in a group DM. Create a small server (+ → Create My Own), invite the team, use one channel.

@@ -8,7 +8,7 @@ import notify
 TASK = """---
 id: T0007
 title: Upload flow
-owner: "@ana"
+owner: "{owner}"
 status: {status}
 priority: {priority}
 paths: []
@@ -19,41 +19,52 @@ paths: []
 """
 
 
-def task(status, needs, priority="high"):
-    return TASK.format(status=status, needs=needs, priority=priority)
+def task(status, needs, priority="high", owner="@ana"):
+    return TASK.format(status=status, needs=needs, priority=priority, owner=owner)
 
 
 def test_task_changes_posts_only_what_someone_must_act_on():
     old = task("next", "- [ ] T0002 @ben: API shape")
     new = task("doing", "- [ ] T0002 @ben: API shape\n- [ ] T0003 @cy: login")
-    assert notify.task_changes(old, new) == ["🔥 T0007 @ana needs: T0003 @cy: login"]
+    assert notify.task_changes(old, new) == ["needs: T0003 @cy: login"]
     assert notify.task_changes(new, new) == []
     assert notify.task_changes(None, task("next", "")) == []
-    done = task("done", "")
-    assert notify.task_changes(new, done) == [
-        "✅ T0007 @ana is done, read its For others (Upload flow)"
-    ]
-    blocked = task("blocked", "")
-    assert notify.task_changes(new, blocked) == [
-        "T0007 @ana is blocked, can someone help? (Upload flow)"
-    ]
+    assert notify.task_changes(new, task("done", "")) == ["✅ is done, read its For others"]
+    assert notify.task_changes(new, task("blocked", "")) == ["is blocked, can someone help?"]
 
 
 def test_critical_task_posts_alarm_once_and_marks_its_needs():
     new = task("doing", "- [ ] T0002 @ben: fix the API", priority="critical")
     assert notify.task_changes(task("doing", ""), new) == [
-        "🚨 T0007 @ana is critical, help here first (Upload flow)",
-        "🚨 T0007 @ana needs: T0002 @ben: fix the API",
+        "🚨 is critical, help here first",
+        "🚨 needs: T0002 @ben: fix the API",
     ]
     assert notify.task_changes(
         new, task("blocked", "- [ ] T0002 @ben: fix the API", "critical")
-    ) == ["🚨 T0007 @ana is blocked, can someone help? (Upload flow)"]
+    ) == ["🚨 is blocked, can someone help?"]
     assert notify.task_changes(new, task("done", "", "critical")) == [
-        "✅ T0007 @ana is done, read its For others (Upload flow)"
+        "✅ is done, read its For others"
     ]
 
 
-def test_push_posts_changes_between_commits(tmp_path, monkeypatch, capsys):
+def test_new_owner_gets_the_open_lines_again():
+    old = task("next", "- [ ] T0002 @ben: API shape", owner="@unassigned")
+    new = task("doing", "- [ ] T0002 @ben: API shape")
+    assert notify.task_changes(old, new) == ["needs: T0002 @ben: API shape"]
+
+
+def test_message_is_one_work_package_with_bold_handles():
+    meta, _ = notify.parse_task(task("doing", ""))
+    text = notify.render(notify.header(meta), ["needs: T0002 @ben: API shape"])
+    assert text == (
+        "**T0007 · Upload flow** · **@ana** · run git pull\n- needs: T0002 **@ben**: API shape"
+    )
+    assert "🔥" not in text
+
+
+def run_push(tmp_path, monkeypatch, versions):
+    """Commit each task version in turn and run notify.py on every step; returns stdout chunks."""
+
     def git(*args):
         cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args]
         return subprocess.run(cmd, cwd=tmp_path, check=True, capture_output=True, text=True)
@@ -61,17 +72,70 @@ def test_push_posts_changes_between_commits(tmp_path, monkeypatch, capsys):
     git("init", "-q")
     (tmp_path / "tasks").mkdir()
     path = tmp_path / "tasks" / "T0007-upload.md"
-    path.write_text(task("next", ""))
-    git("add", ".")
-    git("commit", "-qm", "first")
-    before = git("rev-parse", "HEAD").stdout.strip()
-    path.write_text(task("doing", "- [ ] T0002 @ben: API shape"))
-    git("commit", "-qam", "second")
-    after = git("rev-parse", "HEAD").stdout.strip()
     monkeypatch.chdir(tmp_path)
+    before = notify.EMPTY_TREE
+    for text in versions:
+        path.write_text(text)
+        git("add", ".")
+        git("commit", "-qm", "step")
+        after = git("rev-parse", "HEAD").stdout.strip()
+        monkeypatch.setattr(sys, "argv", ["notify.py", before, after])
+        notify.main()
+        before = after
+
+
+def test_push_prints_changes_without_webhook(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
-    monkeypatch.setattr(sys, "argv", ["notify.py", before, after])
-    notify.main()
+    run_push(tmp_path, monkeypatch, [task("next", ""), task("doing", "- [ ] T0002 @ben: API")])
     out = capsys.readouterr().out
-    assert "- 🔥 T0007 **@ana** needs: T0002 **@ben**: API shape" in out
+    assert "**T0007 · Upload flow** · **@ana** · run git pull\n- needs: T0002 **@ben**: API" in out
     assert "doing" not in out
+
+
+def test_ticked_need_leaves_its_message_and_empty_message_goes(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(method, url, payload=None):
+        calls.append((method, url.removeprefix("https://hook"), payload and payload["content"]))
+        return {"id": str(len(calls))} if method == "POST" else {}
+
+    monkeypatch.setattr(notify, "discord", fake)
+    monkeypatch.setattr(notify, "STATE", tmp_path / "state.json")
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://hook")
+    two = "- [ ] T0002 @ben: API\n- [ ] T0003 @cy: login"
+    run_push(
+        tmp_path,
+        monkeypatch,
+        [
+            task("doing", two),
+            task("doing", "- [x] T0002 @ben: API\n- [ ] T0003 @cy: login"),
+            task("doing", "- [x] T0002 @ben: API\n- [x] T0003 @cy: login"),
+        ],
+    )
+    head = "**T0007 · Upload flow** · **@ana** · run git pull\n"
+    assert calls == [
+        (
+            "POST",
+            "?wait=true",
+            head + "- needs: T0002 **@ben**: API\n" + "- needs: T0003 **@cy**: login",
+        ),
+        ("PATCH", "/messages/1", head + "- needs: T0003 **@cy**: login"),
+        ("DELETE", "/messages/1", None),
+    ]
+    assert notify.load_state() == []
+
+
+def test_claimed_task_replaces_the_unassigned_message(tmp_path, monkeypatch):
+    calls = []
+
+    def fake(method, url, payload=None):
+        calls.append((method, url.removeprefix("https://hook")))
+        return {"id": str(len(calls))} if method == "POST" else {}
+
+    monkeypatch.setattr(notify, "discord", fake)
+    monkeypatch.setattr(notify, "STATE", tmp_path / "state.json")
+    monkeypatch.setenv("DISCORD_WEBHOOK_URL", "https://hook")
+    need = "- [ ] T0002 @ben: API"
+    run_push(tmp_path, monkeypatch, [task("next", need, owner="@unassigned"), task("doing", need)])
+    assert calls == [("POST", "?wait=true"), ("DELETE", "/messages/1"), ("POST", "?wait=true")]
+    assert [m["owner"] for m in notify.load_state()] == ["@ana"]

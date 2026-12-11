@@ -9,3 +9,4 @@ __pycache__/
 # Personal agent config that can hold Langfuse keys
 .claude/settings.local.json
 .codex/langfuse.json
+.notify-state.json

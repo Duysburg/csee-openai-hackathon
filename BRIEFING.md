@@ -27,7 +27,7 @@ Not published yet: team size, submission format, and whether code written before
    uvx pre-commit install
    ```
    The hooks do three things. **gitleaks** scans every commit for API keys and blocks the commit if it finds one: this repo is private, so GitHub push protection is not available and this hook is our only guard. **ruff** lints and formats, so nobody fights over formatting. After every `git pull` the **task board** prints, including what teammates need from you.
-4. **Join our Discord server** (duy sends the invite link) and set the channel **#naughty** to *Notification Settings → All Messages*. The bot posts there right after a push: 🔥 someone needs something, ✅ a task is done (pull and read its "For others"), 🚨 a critical task (help there first), and blocked tasks. Handles are **bold** so you spot yours fast. The bot does not ping you directly, so without "All Messages" you miss it.
+4. **Join our Discord server** (duy sends the invite link) and set the channel **#naughty** to *Notification Settings → All Messages*. The bot posts there right after a push, one message per task: someone needs something, ✅ a task is done (pull and read its "For others"), 🚨 a critical task (help there first), and blocked tasks. Handles are **bold** so you spot yours fast. The bot does not ping you directly, so without "All Messages" you miss it.
 
 Also: have your coding agent working on your laptop (Claude Code, Cursor or Codex). Optional: an OpenAI API key **with a hard budget limit** in `.env` (never commit it); the organisers may hand out credits at kickoff. Skim the partners below and bring one idea per partner.
 
