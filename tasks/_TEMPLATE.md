@@ -10,6 +10,7 @@ paths: []
 One file per task, one owner per task. Only the owner (and the owner's agents) edit this file
 and the code under `paths`. Everyone may read it.
 status: next | doing | blocked | done      priority: critical | high | medium | low
+critical = 🚨 lane, max one open at a time, only for a broken demo or a 2+ person blocker (AGENTS.md)
 paths: folders/files this task owns, e.g. [app/upload/, ai/prompts/upload.md]
 Copy to tasks/T####-short-slug.md, take the next free number (four digits: T0006, T0042, T1200).
 -->

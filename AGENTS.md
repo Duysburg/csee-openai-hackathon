@@ -16,12 +16,20 @@ Read this first. Then read `PROGRESS.md` (team state) and the task file you work
 - `PROGRESS.md` is append-only (log lines, decisions). Git merges parallel appends by itself (`.gitattributes`).
 
 ## Task protocol (every agent follows it)
-1. **Start:** `git pull --rebase`, then `uv run board.py` (open needs for your human first). Read `AGENTS.md`, `PROGRESS.md`, your task file, and "For others" of every task you depend on.
+1. **Start:** `git pull --rebase`, then `uv run board.py` (a 🚨 critical task and open needs for your human first). Read `AGENTS.md`, `PROGRESS.md`, your task file, and "For others" of every task you depend on.
 2. **Claim:** set `status: doing` in your task file, commit `T####: start`, push. Never work on a task with another owner.
 3. **Work** only inside your `paths`. Need something from another task? Add a line to *your* file under "Needs from others" (`- [ ] T#### @handle: what`), push, tell the human. Do not edit their file or their code.
 4. **Hand off:** keep "For others" current: what you built, how to call it, data shapes, gotchas. That section is how agents pass context to each other.
 5. **Finish:** set `status: done` (or `blocked` + reason), add a Log line, commit `T####: <what>`, push. Report to your human: what changed, how to run it, what is not done.
 6. **Sync often** (`/sync` in Claude Code, or `uv run board.py @your-handle`): answer open needs that mention you in *your* "For others".
+
+## Critical lane 🚨 (`priority: critical`, for an urgent fix or feature)
+- **Only for:** `main` is not demoable (crash, broken entry point), it blocks 2+ teammates, or a bug the jury would see. A feature is critical only if the demo fails without it. Everything else is `high`.
+- **One at a time.** At most one open critical task. A second one: agree in the chat which one wins, the other drops to `high`.
+- **Raise it:** set `priority: critical` in your own task file (or create a fix task you own) and push. The bot posts 🚨 to Discord, the board shows it on top. Its needs and blocks carry 🚨 instead of 🔥.
+- **Help first, ownership stays:** everyone answers its needs before their own work, in their own "For others". The owner may pair with one helper, but the files stay the owner's.
+- **Broken `main` and no fix in 15 min:** the owner reverts the breaking commit with `git revert` (never reset or force-push), so `main` is demoable again.
+- **Close:** `status: done`, the bot posts ✅.
 
 ## Rules for agents
 - Stay inside the task. Do not refactor unrelated code.

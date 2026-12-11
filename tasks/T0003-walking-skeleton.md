@@ -3,7 +3,7 @@ id: T0003
 title: Walking skeleton: UI to backend to ask(), runnable end-to-end
 owner: "@unassigned"
 status: next
-priority: critical
+priority: high
 paths: []
 ---
 

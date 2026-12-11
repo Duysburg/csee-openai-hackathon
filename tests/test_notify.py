@@ -10,7 +10,7 @@ id: T0007
 title: Upload flow
 owner: "@ana"
 status: {status}
-priority: high
+priority: {priority}
 paths: []
 ---
 ## Needs from others
@@ -19,19 +19,37 @@ paths: []
 """
 
 
+def task(status, needs, priority="high"):
+    return TASK.format(status=status, needs=needs, priority=priority)
+
+
 def test_task_changes_posts_only_what_someone_must_act_on():
-    old = TASK.format(status="next", needs="- [ ] T0002 @ben: API shape")
-    new = TASK.format(status="doing", needs="- [ ] T0002 @ben: API shape\n- [ ] T0003 @cy: login")
+    old = task("next", "- [ ] T0002 @ben: API shape")
+    new = task("doing", "- [ ] T0002 @ben: API shape\n- [ ] T0003 @cy: login")
     assert notify.task_changes(old, new) == ["🔥 T0007 @ana needs: T0003 @cy: login"]
     assert notify.task_changes(new, new) == []
-    assert notify.task_changes(None, TASK.format(status="next", needs="")) == []
-    done = TASK.format(status="done", needs="")
+    assert notify.task_changes(None, task("next", "")) == []
+    done = task("done", "")
     assert notify.task_changes(new, done) == [
         "✅ T0007 @ana is done, read its For others (Upload flow)"
     ]
-    blocked = TASK.format(status="blocked", needs="")
+    blocked = task("blocked", "")
     assert notify.task_changes(new, blocked) == [
         "T0007 @ana is blocked, can someone help? (Upload flow)"
+    ]
+
+
+def test_critical_task_posts_alarm_once_and_marks_its_needs():
+    new = task("doing", "- [ ] T0002 @ben: fix the API", priority="critical")
+    assert notify.task_changes(task("doing", ""), new) == [
+        "🚨 T0007 @ana is critical, help here first (Upload flow)",
+        "🚨 T0007 @ana needs: T0002 @ben: fix the API",
+    ]
+    assert notify.task_changes(
+        new, task("blocked", "- [ ] T0002 @ben: fix the API", "critical")
+    ) == ["🚨 T0007 @ana is blocked, can someone help? (Upload flow)"]
+    assert notify.task_changes(new, task("done", "", "critical")) == [
+        "✅ T0007 @ana is done, read its For others (Upload flow)"
     ]
 
 
@@ -42,12 +60,12 @@ def test_push_posts_changes_between_commits(tmp_path, monkeypatch, capsys):
 
     git("init", "-q")
     (tmp_path / "tasks").mkdir()
-    task = tmp_path / "tasks" / "T0007-upload.md"
-    task.write_text(TASK.format(status="next", needs=""))
+    path = tmp_path / "tasks" / "T0007-upload.md"
+    path.write_text(task("next", ""))
     git("add", ".")
     git("commit", "-qm", "first")
     before = git("rev-parse", "HEAD").stdout.strip()
-    task.write_text(TASK.format(status="doing", needs="- [ ] T0002 @ben: API shape"))
+    path.write_text(task("doing", "- [ ] T0002 @ben: API shape"))
     git("commit", "-qam", "second")
     after = git("rev-parse", "HEAD").stdout.strip()
     monkeypatch.chdir(tmp_path)

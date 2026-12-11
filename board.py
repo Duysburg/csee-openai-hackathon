@@ -7,6 +7,7 @@ Each task file is owned by one person, so the board itself never causes merge co
 With a handle, it also lists the open "Needs from others" lines that mention that handle
 (case-insensitive, whole handle only: @ben does not match @benjamin).
 Task ids are T + four digits (T0001-T9999); the board sorts them by number.
+Open tasks with priority critical get their own lane on top (🚨, rules in AGENTS.md).
 """
 
 import re
@@ -15,7 +16,7 @@ import sys
 from pathlib import Path
 
 LANES = ["doing", "blocked", "next", "done"]
-PRIORITY = {"critical": "🔺", "high": "⏫", "medium": "🔼", "low": "🔽"}
+PRIORITY = {"critical": "🚨", "high": "⏫", "medium": "🔼", "low": "🔽"}
 
 
 def read_task(path: Path) -> tuple[dict, str]:
@@ -51,8 +52,15 @@ def main() -> None:
     handle = sys.argv[1] if len(sys.argv) > 1 else git_handle()
     tasks = [read_task(p) for p in Path("tasks").glob("T*.md")]
     tasks.sort(key=lambda task: task_number(task[0]))
+    critical = [
+        m for m, _ in tasks if m.get("priority") == "critical" and m.get("status") != "done"
+    ]
+    if critical:
+        print(f"\n🚨 CRITICAL ({len(critical)}), help here first")
+        for m in critical:
+            print(f"  {m['id']} [{m.get('status')}] {m['title']}  {m.get('owner', '')}")
     for lane in LANES:
-        rows = [m for m, _ in tasks if m.get("status") == lane]
+        rows = [m for m, _ in tasks if m.get("status") == lane and m not in critical]
         print(f"\n{lane.upper()} ({len(rows)})")
         for m in rows:
             prio = PRIORITY.get(m.get("priority", ""), " ")

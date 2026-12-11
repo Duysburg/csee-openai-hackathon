@@ -4,7 +4,9 @@ Usage: python3 notify.py <before-sha> <after-sha>    (or: python3 notify.py --te
 Posts only what someone must act on, to keep the channel quiet:
 - a new open need (someone waits for a teammate),
 - a task that became blocked (its owner needs help),
-- a task that became done (dependents can pull and read its "For others").
+- a task that became done (dependents can pull and read its "For others"),
+- a task that became critical (🚨 lane: help there first, rules in AGENTS.md).
+Needs and blocks of a critical task carry 🚨 instead of 🔥.
 Starting a task, new tasks and code-only pushes stay silent. A push alone notifies nobody on
 GitHub, so this is the "please pull" message, sent for you.
 Target: repo secret DISCORD_WEBHOOK_URL. Not set: the message is only printed to the Actions log.
@@ -21,7 +23,7 @@ from board import open_needs, parse_task
 
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 ALERTS = {"blocked": "is blocked, can someone help?", "done": "is done, read its For others"}
-EMOJI = {"needs": "🔥", "done": "✅"}  # quick recognition in the channel
+EMOJI = {"needs": "🔥", "done": "✅", "critical": "🚨"}  # quick recognition in the channel
 HANDLE = re.compile(r"@[\w-]+")
 
 
@@ -34,14 +36,21 @@ def task_changes(old: str | None, new: str) -> list[str]:
     meta, body = parse_task(new)
     old_meta, old_body = parse_task(old) if old else ({}, "")
     head = f"{meta.get('id', '?')} {meta.get('owner', '')}"
-    lines = []
+    title = meta.get("title", "")
     status = meta.get("status", "")
+    critical = meta.get("priority") == "critical" and status != "done"
+    was_critical = old_meta.get("priority") == "critical" and old_meta.get("status") != "done"
+    lines = []
+    if critical and not was_critical:
+        lines.append(f"{EMOJI['critical']} {head} is critical, help here first ({title})")
     if status in ALERTS and status != old_meta.get("status"):
-        line = f"{head} {ALERTS[status]} ({meta.get('title', '')})"
-        lines.append(f"{EMOJI[status]} {line}" if status in EMOJI else line)
+        line = f"{head} {ALERTS[status]} ({title})"
+        emoji = EMOJI["done"] if status == "done" else EMOJI["critical"] if critical else ""
+        lines.append(f"{emoji} {line}".strip())
     known = set(open_needs(old_body))
     new_needs = [need for need in open_needs(body) if need not in known]
-    lines += [f"{EMOJI['needs']} {head} needs: {need}" for need in new_needs]
+    emoji = EMOJI["critical"] if critical else EMOJI["needs"]
+    lines += [f"{emoji} {head} needs: {need}" for need in new_needs]
     return lines
 
 

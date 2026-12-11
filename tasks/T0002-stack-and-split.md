@@ -3,7 +3,7 @@ id: T0002
 title: Decide the stack and split the work into owned tasks
 owner: "@team"
 status: next
-priority: critical
+priority: high
 paths: []
 ---
 
