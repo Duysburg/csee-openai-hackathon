@@ -1,0 +1,21 @@
+---
+id: T0013
+title: Notify bot groups by work package and deletes stale lines
+owner: "@Duysburg"
+status: doing
+priority: medium
+paths: [notify.py, tests/test_notify.py, .github/workflows/notify.yml]
+---
+## Goal
+The Discord bot posts one message per task (work package), without 🔥. When a need is ticked or removed, a task leaves blocked or critical, or the owner changes, the bot removes that line from its message, and deletes the message once it is empty.
+
+## Context
+Webhook only, no bot account. The webhook cannot read the channel, so `notify.py` keeps the ids of its messages in the GitHub Actions cache (key `notify-state-<run id>`, the newest restored). A lost cache or two parallel runs only leave an old message in the channel. Messages posted before this change have no stored id: delete them by hand.
+
+## Needs from others
+
+## For others
+- Nothing to do. A claimed task (owner changed) is posted again under the new handle, the `@unassigned` lines go.
+
+## Log
+- 22:30 created
