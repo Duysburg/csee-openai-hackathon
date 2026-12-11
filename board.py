@@ -6,7 +6,7 @@ After `uvx pre-commit install`, the board prints itself after every `git pull`.
 Each task file is owned by one person, so the board itself never causes merge conflicts.
 With a handle, it also lists the open "Needs from others" lines that mention that handle
 (case-insensitive, whole handle only: @ben does not match @benjamin).
-Task ids are T + up to three digits (T001-T999); the board sorts them by number.
+Task ids are T + four digits (T0001-T9999); the board sorts them by number.
 """
 
 import re

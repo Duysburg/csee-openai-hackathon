@@ -12,7 +12,7 @@
 
 Not published yet: team size, submission format, and whether code written before the event is allowed. We ask at kickoff. This repo was created from the public, generic template [Duysburg/ai-hackathon-starter](https://github.com/Duysburg/ai-hackathon-starter), so the starting code should count as boilerplate.
 
-## Setup before Friday (~20 min, 3 steps)
+## Setup before Friday (~20 min, 4 steps)
 1. **Send duy your GitHub username.** Find it with `gh api user --jq .login`, or in your profile URL `github.com/<username>`. Your **handle** is that username with `@` in front, for example `@Duysburg`. duy adds you to this private repo; accept the invite from GitHub (email or github.com/notifications).
 2. **Install, clone, test.** Install [uv](https://docs.astral.sh/uv/) and git, log in with `gh auth login`. Then (offline, no keys needed):
    ```bash
@@ -27,18 +27,19 @@ Not published yet: team size, submission format, and whether code written before
    uvx pre-commit install
    ```
    The hooks do three things. **gitleaks** scans every commit for API keys and blocks the commit if it finds one: this repo is private, so GitHub push protection is not available and this hook is our only guard. **ruff** lints and formats, so nobody fights over formatting. After every `git pull` the **task board** prints, including what teammates need from you.
+4. **Join our Discord server** (duy sends the invite link) and set the channel **#naughty** to *Notification Settings → All Messages*. The bot posts there right after a push: 🔥 someone needs something, ✅ a task is done (pull and read its "For others"), and blocked tasks. Handles are **bold** so you spot yours fast. The bot does not ping you directly, so without "All Messages" you miss it.
 
 Also: have your coding agent working on your laptop (Claude Code, Cursor or Codex). Optional: an OpenAI API key **with a hard budget limit** in `.env` (never commit it); the organisers may hand out credits at kickoff. Skim the partners below and bring one idea per partner.
 
 ## The 3 rules
-1. **Own your task, touch only your files.** One task (usually one feature) = one file `tasks/T###-slug.md` = one owner. The file lists the folders you own (`paths`). You and your agents write only there and read everything. Shared files (entry point, schema, routing) belong to one owner too: ask for changes through rule 2. That is why nobody fights merge conflicts at 2 am.
-2. **Ask in your own file, answer in yours.** Need something from a teammate? Add `- [ ] T### @their-handle: what you need` under "Needs from others" in *your* task file and push. They see it on the board after their next `git pull`, and a bot posts it to our Discord channel right after your push (only new needs, blocked and done tasks, so the channel stays quiet). They answer under "For others" in *their* file (signatures, data shapes, gotchas). Urgent: also ping them in the chat yourself.
+1. **Own your task, touch only your files.** One task (usually one feature) = one file `tasks/T####-slug.md` = one owner. The file lists the folders you own (`paths`). You and your agents write only there and read everything. Shared files (entry point, schema, routing) belong to one owner too: ask for changes through rule 2. That is why nobody fights merge conflicts at 2 am.
+2. **Ask in your own file, answer in yours.** Need something from a teammate? Add `- [ ] T#### @their-handle: what you need` under "Needs from others" in *your* task file and push. They see it on the board after their next `git pull`, and a bot posts it to our Discord channel right after your push (only new needs, blocked and done tasks, so the channel stays quiet). They answer under "For others" in *their* file (signatures, data shapes, gotchas). Urgent: also ping them in the chat yourself.
 3. **Every LLM call goes through `ask()` / `ask_json()`** in `ai/llm.py`. Then every call shows up in Langfuse, the provider (OpenAI or Claude) switches via `.env`, and the stage demo replays offline with `LLM_CACHE=on`.
 
 ## Good to know
 - **Pull before you start, push small and often:** `git pull --rebase`, then push as soon as something works, at least every ~30 min. We work on `main`, no branches. `main` stays demoable; working states get a tag (`demo-ok-N`). CI shows lint and tests, it never blocks.
-- **Any agent works, in plain language.** Claude Code, Cursor and Codex read `AGENTS.md`, so "set T007 to doing" or "ask @ben for the API shape" works. Claude Code also has `/task T007` (work on a task by the protocol) and `/sync @you` (what the team needs from you).
-- **Board** any time: `uv run board.py`. Task ids have three digits, T001 to T999.
+- **Any agent works, in plain language.** Claude Code, Cursor and Codex read `AGENTS.md`, so "set T0007 to doing" or "ask @ben for the API shape" works. Claude Code also has `/task T0007` (work on a task by the protocol) and `/sync @you` (what the team needs from you).
+- **Board** any time: `uv run board.py`. Task ids have four digits, T0001 to T9999.
 - **What wins:** read the 6 patterns at the top of `DEMO.md` before kickoff (5 min). Our edge for this jury: security of AI agents is rarely pitched, and a runner-up of OpenAI Build Week 2026 was an MCP security scanner.
 
 Bring: laptop + charger, headphones, a power strip if you have one.

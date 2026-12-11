@@ -16,7 +16,7 @@ It does not contain product code. The team chooses the product at kickoff. New h
 | `PROGRESS.md` | Team state: status, timeline, decisions, log, demo checklist. Append-only. |
 | `DEMO.md` | Pitch structure, live script, backup plan, jury questions. |
 | `ai/llm.py` | `ask(prompt, system=None) -> str` and `ask_json(prompt, Schema) -> Schema`. |
-| `.claude/commands/` | Claude Code commands: `/task T###` (work on a task by the protocol) and `/sync @you`. |
+| `.claude/commands/` | Claude Code commands: `/task T####` (work on a task by the protocol) and `/sync @you`. |
 | `notify.py` | Posts new needs and blocked/done tasks to the team's Discord channel after every push. Run by `.github/workflows/notify.yml`. |
 | `smoke.py` | One live call through `ask()` to check keys, provider and tracing. |
 | `tests/` | Offline tests (no keys, no network). |
@@ -75,7 +75,7 @@ GitHub Actions runs ruff and the offline tests on every push. It is information,
 
 ## Use it
 1. Create a new repo from this template with "Use this template". Keep it private during the event.
-2. At kickoff, fill the blanks in `AGENTS.md` → The project, then do T001 and T002 in `tasks/`.
-3. Give each agent its task: in Claude Code `/task T007`, elsewhere "Read AGENTS.md, then work on tasks/T007-*.md by the task protocol."
+2. At kickoff, fill the blanks in `AGENTS.md` → The project, then do T0001 and T0002 in `tasks/`.
+3. Give each agent its task: in Claude Code `/task T0007`, elsewhere "Read AGENTS.md, then work on tasks/T0007-*.md by the task protocol."
 
 _Before submission, replace this README with the project README._

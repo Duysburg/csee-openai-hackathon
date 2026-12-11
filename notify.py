@@ -12,6 +12,7 @@ Target: repo secret DISCORD_WEBHOOK_URL. Not set: the message is only printed to
 
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.request
@@ -20,6 +21,8 @@ from board import open_needs, parse_task
 
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 ALERTS = {"blocked": "is blocked, can someone help?", "done": "is done, read its For others"}
+EMOJI = {"needs": "🔥", "done": "✅"}  # quick recognition in the channel
+HANDLE = re.compile(r"@[\w-]+")
 
 
 def git(*args: str) -> str:
@@ -34,10 +37,17 @@ def task_changes(old: str | None, new: str) -> list[str]:
     lines = []
     status = meta.get("status", "")
     if status in ALERTS and status != old_meta.get("status"):
-        lines.append(f"{head} {ALERTS[status]} ({meta.get('title', '')})")
+        line = f"{head} {ALERTS[status]} ({meta.get('title', '')})"
+        lines.append(f"{EMOJI[status]} {line}" if status in EMOJI else line)
     known = set(open_needs(old_body))
-    lines += [f"{head} needs: {need}" for need in open_needs(body) if need not in known]
+    new_needs = [need for need in open_needs(body) if need not in known]
+    lines += [f"{EMOJI['needs']} {head} needs: {need}" for need in new_needs]
     return lines
+
+
+def highlight(text: str) -> str:
+    """Bold every @handle, so people spot their name at a glance (Discord markdown)."""
+    return HANDLE.sub(lambda m: f"**{m.group()}**", text)
 
 
 def base_commit(before: str, after: str) -> str:
@@ -77,7 +87,7 @@ def main() -> None:
     if not lines:
         print("Nothing to act on, nothing to post.")
         return
-    text = "Task updates, run git pull:\n" + "\n".join(f"- {line}" for line in lines)
+    text = "Task updates, run git pull:\n" + "\n".join(f"- {highlight(line)}" for line in lines)
     print(text)
     if url := os.getenv("DISCORD_WEBHOOK_URL"):
         send(url, {"content": text[:1900]})

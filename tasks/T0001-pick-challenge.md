@@ -1,5 +1,5 @@
 ---
-id: T001
+id: T0001
 title: Pick the challenge and write the one-sentence pitch
 owner: "@team"
 status: next

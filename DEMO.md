@@ -1,13 +1,13 @@
 # Demo
 
-> The jury scores the demo, not the code. Owner: T005. Rehearse twice, once with `LLM_CACHE=on`.
+> The jury scores the demo, not the code. Owner: T0005. Rehearse twice, once with `LLM_CACHE=on`.
 
 ## What wins (patterns from past winners)
 Juries score technical implementation, design/UX, impact and the quality of the idea (OpenAI Build Week 2026, 8 winners out of 8,000 projects). The winners share a shape:
 - **One real user, one narrow pain, one measurable before/after.** Not a platform.
 - **A deterministic core, the LLM does one constrained job** (extract, explain, draft). Scoring, geometry, rules stay in code.
 - **A confirm step when the model is unsure:** the human picks, edits or retries.
-- **Understand the challenge yourselves** before you prompt any agent (T001 is a human task). Otherwise you build what everyone builds.
+- **Understand the challenge yourselves** before you prompt any agent (T0001 is a human task). Otherwise you build what everyone builds.
 - **Use the sponsors in the core flow:** their API or data, plus a visible trace and one eval score (Langfuse).
 - **Ambitious idea, small build:** one "wow" moment in the live script, nothing else on stage.
 
