@@ -47,3 +47,15 @@ def test_unknown_provider_fails_clearly(monkeypatch):
         assert "gemini" in str(error)
     else:
         raise AssertionError("expected RuntimeError")
+
+
+def test_generation_name_only_sent_when_tracing(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "test-model")
+    monkeypatch.setattr(llm, "TRACING", False)
+    assert "name" not in llm._openai_kwargs(None, "ask")  # plain OpenAI client rejects it
+    monkeypatch.setattr(llm, "TRACING", True)
+    assert llm._openai_kwargs("be terse", "ask") == {
+        "model": "test-model",
+        "instructions": "be terse",
+        "name": "ask",
+    }
