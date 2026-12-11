@@ -22,6 +22,10 @@ Times are Munich, Sat 12.12. Each WP has a check. Do them in order; WP-5 is opti
 
 - [ ] **WP-1 First trace (Fri, before M0 23:30).** Keys of project `app` in `.env`. `uv run smoke.py` → generation with model, tokens, cost in Langfuse. Add the Docs MCP (`claude mcp add --transport http langfuse-docs https://langfuse.com/api/mcp --scope user`) and the project MCP for your agent.
   *Check:* one trace visible; agent answers "how do I create a score?" via `searchLangfuseDocs`.
+  *Status 22:20:* Docs MCP done (@Duysburg, user scope, 4 tools, test search works). Open: (a) `OPENAI_API_KEY` empty in `.env`; (b) Langfuse keys in `.env` give 401 at EU and US host: the values do not start with `pk-lf-` / `sk-lf-` and contain quote characters, so re-paste them plain from Settings → API Keys; (c) project MCP, run yourself after (b), local scope only (keys land in `~/.claude.json`, never in the repo):
+  ```bash
+  set -a && source .env && set +a && claude mcp add --transport http langfuse https://cloud.langfuse.com/api/public/mcp --scope local --header "Authorization: Basic $(printf '%s:%s' "$LANGFUSE_PUBLIC_KEY" "$LANGFUSE_SECRET_KEY" | base64)"
+  ```
 - [ ] **WP-2 Trace shape (with M0/M1, until Sat 10:00).** T0006 adds two helpers in `ai/llm.py`: set `session_id` / `user_id` for a request, and `score(name, value, trace_id)`. T0008 wraps one brain request as one trace: root `pet-suggestion` → `detect-pattern` → `draft-messages`; `explain-run` gets its own trace in the same session. `session_id` = capture `sessionId` (one watch period), `user_id` = `demo-user`.
   *Check:* a fixture run (`demo/fixtures/two-leads.jsonl`) gives one session with suggestion + explain traces, stable names.
 - [ ] **WP-3 Code scores (Sat until 12:00).** No LLM, zero cost:
@@ -57,3 +61,4 @@ Times are Munich, Sat 12.12. Each WP has a check. Do them in order; WP-5 is opti
 
 ## Log
 - 22:10 created from Annabell's Discord getting-started post, her example trace and the Langfuse slides
+- 22:20 WP-1: Docs MCP added and tested; smoke test blocked on `.env` (OpenAI key empty, Langfuse keys malformed → 401)
