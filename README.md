@@ -51,7 +51,7 @@ offer = ask_json("Extract the offer: ACME sells 100 bolts for 42 EUR.", Offer)
 | Switch (`.env`) | Effect |
 |---|---|
 | `LLM_PROVIDER` | `openai` (Responses API) or `anthropic` (official SDK, default model `claude-opus-5-5`, server-side refusal fallback on) |
-| `LLM_MODEL` | Model id. Required for OpenAI. |
+| `LLM_MODEL` | Model id. Empty = `gpt-6.1-terra` (cheap tier); `gpt-6-luna` for high-volume work. |
 | `LLM_CACHE=on` | Stores every answer in `.llm-cache/` and serves repeats from disk. Rehearse once, then the stage demo runs offline with identical answers. |
 | `LANGFUSE_*` | Traces every `ask()` / `ask_json()` call. Empty = tracing off. |
 

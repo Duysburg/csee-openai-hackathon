@@ -7,6 +7,7 @@ Read this first. Then read `PROGRESS.md` (team state) and the task file you work
 - **Our pitch in one sentence:** _(fill in)_
 - **Stack:** _(fill in: language, framework, model, hosting)_
 - **Demo deadline:** _(fill in, hard)_. Everything serves a working demo.
+- **Models (2026-12-11):** coding agents (Codex etc.) code the product with **`gpt-6.2-sol`, reasoning medium**; `gpt-6.2-astra` only for one hard step, ask your human first. The product's own LLM calls use the cheap tier: `gpt-6.1-terra` (default in `ai/llm.py`), `gpt-6-luna` for high-volume work (LLM judge, eval runs).
 - **LLM calls:** always through `ai/llm.py` → `ask()` / `ask_json()`. Do not create SDK clients elsewhere, so provider switch, demo cache and Langfuse tracing stay in one place.
 
 ## Ownership (why we have no merge conflicts)

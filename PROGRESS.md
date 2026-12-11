@@ -23,6 +23,7 @@
 
 ## Decisions
 - _(YYYY-MM-DD HH:MM, decision, why)_
+- 2026-12-11 16:55, coding agents use Sol medium, product runtime uses Terra (Luna for bulk), Astra only on request: OpenAI kickoff advice, Sol is cheap enough for prototyping and runtime calls should not cost coding-model prices.
 
 ## Log
 - _(HH:MM, @who, what changed for the team)_

@@ -5,6 +5,8 @@
 
 Provider via LLM_PROVIDER (openai | anthropic), model via LLM_MODEL, keys from .env.
 Every call is traced in Langfuse when LANGFUSE_SECRET_KEY is set; otherwise tracing is off.
+Each call is a `generation` with model, tokens and cost. Wrap a pipeline step in
+`@observe(name="extract-facts")` (imported from here) to nest its calls under that step.
 LLM_CACHE=on stores every answer in .llm-cache/ and serves repeats from disk: rehearse the
 demo once with it on, and the stage demo runs offline and returns the same answers.
 """
@@ -21,13 +23,16 @@ from pydantic import BaseModel
 load_dotenv()
 
 PROVIDER = os.getenv("LLM_PROVIDER", "openai")
-DEFAULT_MODELS = {"anthropic": "claude-opus-5-5"}
+# Product runtime defaults: the cheap tier. Sol/Astra are for coding agents (AGENTS.md).
+DEFAULT_MODELS = {"openai": "gpt-6.1-terra", "anthropic": "claude-opus-5-5"}
 # Claude models that accept server-side refusal fallbacks ("default" routing).
 CLAUDE_FALLBACK_MODELS = {"claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"}
 CACHE_DIR = Path(".llm-cache")
 
-if os.getenv("LANGFUSE_SECRET_KEY"):
-    from langfuse import observe
+TRACING = bool(os.getenv("LANGFUSE_SECRET_KEY"))
+
+if TRACING:
+    from langfuse import get_client, observe
 else:
 
     def observe(**_kwargs):
@@ -60,7 +65,6 @@ def _cached(parts: list, call: Callable[[], str]) -> str:
     return answer
 
 
-@observe(as_type="generation")
 def ask(prompt: str, system: str | None = None) -> str:
     """Send one prompt, return the text answer."""
     _check_provider()
@@ -68,7 +72,6 @@ def ask(prompt: str, system: str | None = None) -> str:
     return _cached(["text", system, prompt], lambda: call(prompt, system))
 
 
-@observe(as_type="generation")
 def ask_json[T: BaseModel](prompt: str, schema: type[T], system: str | None = None) -> T:
     """Send one prompt, return a validated instance of `schema` (structured output)."""
     _check_provider()
@@ -81,18 +84,30 @@ def ask_json[T: BaseModel](prompt: str, schema: type[T], system: str | None = No
 # --- OpenAI (Responses API) -------------------------------------------------
 
 
-def _ask_openai(prompt: str, system: str | None) -> str:
-    from openai import OpenAI
+def _openai():
+    if TRACING:  # Langfuse drop-in: records model, tokens, cost, latency and errors
+        from langfuse.openai import OpenAI
+    else:
+        from openai import OpenAI
+    return OpenAI()
 
-    kwargs = {"instructions": system} if system else {}
-    return OpenAI().responses.create(model=_model(), input=prompt, **kwargs).output_text
+
+def _openai_kwargs(system: str | None, name: str) -> dict:
+    kwargs = {"model": _model()}
+    if system:
+        kwargs["instructions"] = system
+    if TRACING:
+        kwargs["name"] = name  # generation name in Langfuse; the plain client rejects it
+    return kwargs
+
+
+def _ask_openai(prompt: str, system: str | None) -> str:
+    return _openai().responses.create(input=prompt, **_openai_kwargs(system, "ask")).output_text
 
 
 def _json_openai[T: BaseModel](prompt: str, schema: type[T], system: str | None) -> T:
-    from openai import OpenAI
-
-    kwargs = {"instructions": system} if system else {}
-    response = OpenAI().responses.parse(model=_model(), input=prompt, text_format=schema, **kwargs)
+    kwargs = _openai_kwargs(system, "ask_json")
+    response = _openai().responses.parse(input=prompt, text_format=schema, **kwargs)
     if response.output_parsed is None:
         raise RuntimeError("OpenAI returned no parsable output (refusal or empty answer).")
     return response.output_parsed
@@ -112,22 +127,32 @@ def _claude_kwargs(system: str | None) -> dict:
     return kwargs
 
 
+def _trace_claude(response) -> None:
+    """Add model and tokens to the current Langfuse generation (Langfuse has no Claude wrapper)."""
+    if TRACING:
+        usage = {"input": response.usage.input_tokens, "output": response.usage.output_tokens}
+        get_client().update_current_generation(model=response.model, usage_details=usage)
+
+
 def _check_refusal(response) -> None:
     if response.stop_reason == "refusal":
         category = response.stop_details.category if response.stop_details else None
         raise RuntimeError(f"Claude declined the request (category: {category}).")
 
 
+@observe(name="ask", as_type="generation")
 def _ask_anthropic(prompt: str, system: str | None) -> str:
     import anthropic
 
     response = anthropic.Anthropic().beta.messages.create(
         messages=[{"role": "user", "content": prompt}], **_claude_kwargs(system)
     )
+    _trace_claude(response)
     _check_refusal(response)
     return "".join(block.text for block in response.content if block.type == "text")
 
 
+@observe(name="ask_json", as_type="generation")
 def _json_anthropic[T: BaseModel](prompt: str, schema: type[T], system: str | None) -> T:
     import anthropic
 
@@ -136,5 +161,6 @@ def _json_anthropic[T: BaseModel](prompt: str, schema: type[T], system: str | No
         output_format=schema,
         **_claude_kwargs(system),
     )
+    _trace_claude(response)
     _check_refusal(response)
     return response.parsed_output
