@@ -1,24 +1,27 @@
 ---
 id: T0010
-title: Finish: executor on the mock LinkedIn page, demo data and fixtures
+title: Finish — real Chrome execution, Excel write-back and fixtures
 owner: "@unassigned"
 status: next
 priority: high
-paths: [app/src/executor/, app/src/preload/actuator.ts, demo/]
+paths: [executor/, demo/]
 ---
 
 ## Goal
-Given a `Pattern` and 8 rows, the executor messages all 8 leads on the mock page, pauses once on the ambiguous lead, and returns a `RunReport`. Details: `PLAN.md` §8 T0010.
+Verify recipient-specific delivery in real Chrome before Excel write-back. Resolve one ambiguity and prevent duplicate sends.
 
 ## Context
-- `demo/mock-linkedin/`: static LinkedIn-like page in our own styling (no LinkedIn logo or brand assets): search, results, profile, Message button, message dialog. Stable `data-testid`s. One lead with two same-name profiles.
-- `demo/leads.xlsx`: 10 fictional leads. `demo/fixtures/two-leads.jsonl`: events of two leads done by hand (first with a hand-written fixture, later re-recorded from T0007's capture).
-- Executor via `webContents.debugger` (CDP): click by selector at element centre, `Input.insertText`, wait for selector, screenshot per row. `actuator.ts` draws the highlighted cursor. `Esc` stops after the current step.
+Use [PLAN_Gerrit.md](../PLAN_Gerrit.md) §§4–9 and 14–16 for contracts, milestones and checks. PLAN.md is the original reference.
+
+Own Playwright and Excel actions, mock networking site, dedicated profile launcher and two workbooks with unique IDs. Provide separate negative fixtures. Keep a pending-action ledger and reconcile unknown sends. Test takeover and a failed status write. Prepare invoice transfer after the primary path works.
 
 ## Needs from others
-- [ ] T0007 @handle: a way to get the mock LinkedIn tab's `webContents` from `app/src/executor/` and the `run:*` IPC channels
+- [ ] T0007: snapshot and identity contract for M0
+- [ ] T0008: approved run and result examples for M0
 
 ## For others
+Publish mock origin, demo launcher and workbook for M0, then two-leads, noisy and fresh-sheet-reordered observation fixtures before M1. Supply per-record evidence for T0011 and dependencies for T0008.
 
 ## Log
+- 22:45 aligned unclaimed brief with T0012 v3
 - 21:55 created from PLAN.md

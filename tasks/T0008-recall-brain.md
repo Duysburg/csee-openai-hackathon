@@ -1,26 +1,27 @@
 ---
 id: T0008
-title: Recall: brain service finds the repeated task and drafts messages
+title: Recall — discovery, memory and run coordination
 owner: "@unassigned"
 status: next
 priority: high
-paths: [brain/, ai/prompts/, skills/]
+paths: [brain/, ai/prompts/, skills/, pyproject.toml, uv.lock]
 ---
 
 ## Goal
-From `demo/fixtures/two-leads.jsonl`, `/detect` returns a correct `Pattern` (confidence >= 0.75, 8 remaining rows); `/plan` drafts 8 personalized messages; `/explain` returns summary + SOP markdown. Details: `PLAN.md` §8 T0008.
+Discover after two verified examples. Recall only an explicitly saved skill on a reordered sheet. Stay quiet for browsing, ambiguous matches and stale scope.
 
 ## Context
-- Python FastAPI on 127.0.0.1:8787, run with `uv run brain`. Pydantic mirror of `app/src/shared/events.ts` (camelCase aliases).
-- Deterministic repetition detection in code first, then `ask_json()` from `ai/llm.py` to name the task, map values to sheet columns and mark uncertain steps. Never create an OpenAI client directly.
-- Wrap steps in `@observe(name="detect-pattern" | "draft-messages" | "explain-run")`, so one demo run is one Langfuse trace (pairs with T0006).
-- Skills stored as `skills/<id>.json` + `skills/<id>.md`.
+Use [PLAN_Gerrit.md](../PLAN_Gerrit.md) §§4–9 and 14–16 for contracts, milestones and checks. PLAN.md is the original reference.
+
+Own Python launch command, shared dependencies, brain/schema.py, WebSocket server and feedback handler. Normalize, segment, infer via ai/llm.py, then decide in code. Bind approval to reviewed version and IDs. Group T0011 traces by session.
 
 ## Needs from others
-- [ ] T0010 @handle: `demo/fixtures/two-leads.jsonl` and `demo/leads.xlsx` by Sat 08:00
-- [ ] T0006 @Duysburg: confirm Langfuse keys work so the M0 call shows a trace
+- [ ] T0007: observation and inventory samples for M0
+- [ ] T0010: two-leads, noisy and reordered fixtures before M1
 
 ## For others
+Publish §5 JSON examples and stub at M0 for T0009. Forward shown/choice events to the T0011 scoring handler. Coordinate launch, cancellation and result IDs with T0010.
 
 ## Log
+- 22:45 aligned unclaimed brief with T0012 v3
 - 21:55 created from PLAN.md

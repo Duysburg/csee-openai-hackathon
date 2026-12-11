@@ -1,23 +1,26 @@
 ---
 id: T0009
-title: Ask: pet window with DM-style suggestion, choices and run log
+title: Ask — Electron pet, approval and handback
 owner: "@unassigned"
 status: next
 priority: high
-paths: [app/src/pet/]
+paths: [app/]
 ---
 
 ## Goal
-The scripted sequence suggest → approve first message → progress → pause on ambiguous lead → done → save skill looks good enough for the stage. Details: `PLAN.md` §8 T0009.
+Demonstrate discovery, decline, reviewed execution, pause, cancellation, optional save and recall with no repeat save prompt.
 
 ## Context
-- React in the frameless pet window. Idle pet, recording dot, bubble with choices (`run_all`, `run_one`, `edit_message`, `not_now`, `never`), inline message editor, progress list, explanation card with seconds saved, skills drawer.
-- Talks only through the IPC channels in `PLAN.md` §5. Build first against a fake IPC that replays a scripted sequence, so this task does not wait for capture or the brain.
+Use [PLAN_Gerrit.md](../PLAN_Gerrit.md) §§4–9 and 14–16 for contracts, milestones and checks. PLAN.md is the original reference.
+
+Own Electron, React, tray and watch controls. Start with a fake WebSocket server. Show selected scope and actual recording state. Render verified, failed, unknown and skipped separately. Exercise disconnect, approval edits and stale responses.
 
 ## Needs from others
-- [ ] T0007 @handle: pet window created and the IPC channel names exposed in preload by M0
+- [ ] T0008: WebSocket stub and sample payloads by M0
 
 ## For others
+Send pet:shown and pet:choice with traceId via §5. T0008 handles feedback scoring. Provide a scripted dual-flow rehearsal before live integration.
 
 ## Log
+- 22:45 aligned unclaimed brief with T0012 v3
 - 21:55 created from PLAN.md

@@ -50,3 +50,5 @@
 - 2026-12-11 22:20, T0012: preserve PLAN.md as the original reference. PLAN_Gerrit.md contains the two-flow proposal and Langfuse evaluation design for separate review.
 
 - 22:55, @diersmann, PLAN_Gerrit.md v2 proposal: pet watches and drives real Chrome + Excel (Python sensor/executor), app-independent task detection via value provenance (§15), rationale for review (§16). Affects T0007, T0008, T0010 if accepted.
+
+- 2026-12-11 22:45, T0012 v3: five parallel workstreams, Excel and Chrome adapters for verified execution, independent evaluation cases and a noon live run to leave integration time. PLAN.md remains the original reference.
