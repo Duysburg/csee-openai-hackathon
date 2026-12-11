@@ -2,7 +2,7 @@
 id: T0011
 title: Langfuse challenge: online evals on the pet and the 1-minute video
 owner: "@Duysburg"
-status: next
+status: doing
 priority: high
 paths: [evals/, docs/langfuse-learnings.md, "docs/Langfuse at the CSEE × OpenAI hackathon.pdf"]
 ---
