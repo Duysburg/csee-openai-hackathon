@@ -19,7 +19,11 @@
 ## Team
 | Who | Focus | Contact |
 |---|---|---|
-| | | |
+| @Duysburg (duy) | Langfuse, evals (T0006, T0011) | |
+| @diersmann (Gerrit Diersmann) | | |
+| @Nid989 (Nidhir Bhavsar) | | |
+| @nikibecky (Niki Rebecca Adimi Naghani) | | |
+| @NoFunCode (Erik Kiessig) | | |
 
 ## Decisions
 - _(YYYY-MM-DD HH:MM, decision, why)_
